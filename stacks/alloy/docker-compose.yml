@@ -1,0 +1,176 @@
+services:
+    alloy:
+        image: grafana/alloy:v1.22.1@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
+        container_name: alloy
+        restart: unless-stopped
+        mem_limit: 150m
+        security_opt: ['no-new-privileges:true']
+        command:
+            - run
+            - --server.http.listen-addr=127.0.0.1:12345
+            - --storage.path=/var/lib/alloy/data
+            - --disable-reporting
+            - /etc/alloy/config.alloy
+        healthcheck:
+            test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/12345 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && grep -q "200 OK" <&3']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+        network_mode: host
+        cgroup: host
+        env_file: .env
+        environment:
+            GOMEMLIMIT: 120MiB
+        configs:
+            - source: alloy
+              target: /etc/alloy/config.alloy
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+        volumes:
+            - /opt/alloy/data:/var/lib/alloy/data
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+            - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+            - /:/rootfs:ro,rslave
+            - /proc:/host/proc:ro
+            - /sys:/host/sys:ro
+            - /var/lib/docker:/var/lib/docker:ro
+            - /dev/disk:/dev/disk:ro
+
+configs:
+    alloy:
+        content: |
+            prometheus.remote_write "cloud" {
+                endpoint {
+                    url = sys.env("PROMETHEUS_URL")
+                    basic_auth {
+                        username = sys.env("PROMETHEUS_USERNAME")
+                        password = sys.env("GRAFANA_CLOUD_TOKEN")
+                    }
+                }
+            }
+
+            loki.write "cloud" {
+                endpoint {
+                    url = sys.env("LOKI_URL")
+                    basic_auth {
+                        username = sys.env("LOKI_USERNAME")
+                        password = sys.env("GRAFANA_CLOUD_TOKEN")
+                    }
+                }
+                external_labels = { host = "droplet" }
+            }
+
+            prometheus.exporter.unix "host" {
+                procfs_path = "/host/proc"
+                sysfs_path  = "/host/sys"
+                rootfs_path = "/rootfs"
+                disable_collectors = ["btrfs", "infiniband", "ipvs", "nfs", "nfsd", "xfs", "zfs", "fibrechannel", "tapestats", "bonding", "arp", "edac", "powersupplyclass", "thermal_zone", "hwmon", "timex", "entropy", "rapl", "selinux", "softnet", "conntrack"]
+
+                filesystem {
+                    fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs|tmpfs)$"
+                    mount_points_exclude = "^/(dev|proc|run|sys|var/lib/docker/.+|snap/.+|boot/efi)($|/)"
+                }
+
+                netdev {
+                    device_exclude = "^(veth.*|br-.*|docker.*|lo)$"
+                }
+
+                netclass {
+                    ignored_devices = "^(veth.*|br-.*|docker.*|lo)$"
+                }
+            }
+
+            prometheus.scrape "unix" {
+                targets         = prometheus.exporter.unix.host.targets
+                job_name        = "integrations/unix"
+                scrape_interval = "60s"
+                forward_to      = [prometheus.relabel.instance.receiver]
+            }
+
+            prometheus.exporter.cadvisor "containers" {
+                docker_only                  = true
+                disable_root_cgroup_stats    = true
+                store_container_labels       = false
+                allowlisted_container_labels = ["service"]
+                enabled_metrics              = ["cpu", "memory"]
+                housekeeping_interval        = "30s"
+                storage_duration             = "1m"
+            }
+
+            prometheus.scrape "cadvisor" {
+                targets         = prometheus.exporter.cadvisor.containers.targets
+                job_name        = "integrations/cadvisor"
+                scrape_interval = "60s"
+                forward_to      = [prometheus.relabel.cadvisor.receiver]
+            }
+
+            prometheus.relabel "cadvisor" {
+                rule {
+                    source_labels = ["__name__"]
+                    regex         = "container_(cpu_usage_seconds_total|cpu_cfs_throttled_periods_total|cpu_cfs_periods_total|memory_working_set_bytes|memory_rss|memory_usage_bytes|memory_cache|spec_memory_limit_bytes|oom_events_total|last_seen|start_time_seconds)"
+                    action        = "keep"
+                }
+                rule {
+                    source_labels = ["name"]
+                    regex         = ""
+                    action        = "drop"
+                }
+                rule {
+                    source_labels = ["name"]
+                    target_label  = "service"
+                }
+                rule {
+                    source_labels = ["container_label_service"]
+                    regex         = "(.+)"
+                    target_label  = "service"
+                }
+                rule {
+                    regex  = "id|container_label_.*"
+                    action = "labeldrop"
+                }
+                forward_to = [prometheus.relabel.instance.receiver]
+            }
+
+            prometheus.relabel "instance" {
+                rule {
+                    target_label = "instance"
+                    replacement  = "droplet"
+                }
+                forward_to = [prometheus.remote_write.cloud.receiver]
+            }
+
+            discovery.docker "containers" {
+                host             = "unix:///var/run/docker.sock"
+                refresh_interval = "30s"
+            }
+
+            discovery.relabel "containers" {
+                targets = discovery.docker.containers.targets
+
+                rule {
+                    source_labels = ["__meta_docker_container_name"]
+                    regex         = "/(.*)"
+                    target_label  = "container"
+                }
+                rule {
+                    source_labels = ["__meta_docker_container_name"]
+                    regex         = "/(.*)"
+                    target_label  = "service"
+                }
+                rule {
+                    source_labels = ["__meta_docker_container_label_service"]
+                    regex         = "(.+)"
+                    target_label  = "service"
+                }
+            }
+
+            loki.source.docker "containers" {
+                host             = "unix:///var/run/docker.sock"
+                targets          = discovery.relabel.containers.output
+                refresh_interval = "30s"
+                forward_to       = [loki.write.cloud.receiver]
+            }
