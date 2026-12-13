@@ -47,11 +47,11 @@ templates:
         command: /usr/bin/chmod 600 /etc/restic/env
         timeout: 30
   - source-path: /etc/infisical-agent/templates/jobs.tpl
-    destination-path: /etc/webgooh-jobs.env
+    destination-path: /etc/host-jobs.env
     config:
       polling-interval: 60s
       execute:
-        command: /usr/bin/chmod 600 /etc/webgooh-jobs.env
+        command: /usr/bin/chmod 600 /etc/host-jobs.env
         timeout: 30
   - source-path: /etc/infisical-agent/templates/alloy.tpl
     destination-path: /opt/alloy/.env

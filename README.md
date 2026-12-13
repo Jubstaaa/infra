@@ -1,4 +1,4 @@
-# webgooh-stacks
+# infra
 
 The third-party stacks that run on the shared server under `/opt/<name>` (`stacks/`), and the server's own configuration (`host/`). Changes go through a pull request and a validation gate; a merge deploys the stacks. Nobody edits the compose files on the server. Our own apps and sites deploy with Kamal from their repositories.
 
@@ -60,7 +60,7 @@ Merges to `main` that change a file under `stacks/` deploy every stack, after th
 
 ### Roll back
 
-Revert the pull request. The merge of the revert deploys the previous compose file. To redeploy `main` as it is: `gh workflow run deploy.yml --repo Jubstaaa/webgooh-stacks`.
+Revert the pull request. The merge of the revert deploys the previous compose file. To redeploy `main` as it is: `gh workflow run deploy.yml --repo Jubstaaa/infra`.
 
 ### Emergency (GitHub or the deploy path is down)
 
@@ -72,9 +72,9 @@ As root on the host, for one stack: edit `/opt/<stack>/docker-compose.yml`, then
 | --- | --- | --- |
 | `STACKS_DEPLOY_HOST` | `Production` environment secret | Address of the host. |
 | `STACKS_DEPLOY_KNOWN_HOSTS` | `Production` environment secret | Pinned host key for that address (`ssh-keyscan -t ed25519 <host>`, verified out of band). |
-| `STACKS_DEPLOY_SSH_KEY` | `Production` environment secret | Private key of `gh-actions-webgooh-stacks-deploy`; the public half is in `host/home/deploy/.ssh/authorized_keys`. To rotate: add the new line, update the secret, deploy, remove the old line. |
+| `STACKS_DEPLOY_SSH_KEY` | `Production` environment secret | Private key of `gh-actions-infra-deploy`; the public half is in `host/home/deploy/.ssh/authorized_keys`. To rotate: add the new line, update the secret, deploy, remove the old line. |
 | per-stack keys | Infisical, rendered to `/opt/<stack>/.env` | Listed in each stack's `.env.example`. |
-| `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `NOTIFY_EMAIL` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/webgooh-jobs.env` by `jobs.tpl` | Brevo SMTP login, sender and recipient of the failed-job mail. Used only on the host. |
+| `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `NOTIFY_EMAIL` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/host-jobs.env` by `jobs.tpl` | Brevo SMTP login, sender and recipient of the failed-job mail. Used only on the host. |
 
 ## Security
 

@@ -62,7 +62,7 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
 
-Every job service has `OnFailure=notify-failure@%n.service`, which mails the unit's status and last 60 log lines to `NOTIFY_EMAIL` through Brevo SMTP with curl. The SMTP login, the sender and the recipient come from `/etc/webgooh-jobs.env`, rendered by infisical-agent (`jobs.tpl`). A timer that never fires sends nothing: `systemctl list-timers` shows the last and next runs.
+Every job service has `OnFailure=notify-failure@%n.service`, which mails the unit's status and last 60 log lines to `NOTIFY_EMAIL` through Brevo SMTP with curl. The SMTP login, the sender and the recipient come from `/etc/host-jobs.env`, rendered by infisical-agent (`jobs.tpl`). A timer that never fires sends nothing: `systemctl list-timers` shows the last and next runs.
 
 Install or update, as root from a checkout of `main`:
 
