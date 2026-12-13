@@ -7,6 +7,7 @@ SQLITE=${SQLITE:-sqlite3}
 OPT=${OPT:-/opt}
 STAGE=${STAGE:-/var/lib/restic-stage}
 DATABASES=${DATABASES:-/etc/restic/databases}
+TEXTFILE_DIR=${TEXTFILE_DIR:-/var/lib/node_exporter/textfile_collector}
 HOST_TAG=ilkerbalcilar
 
 fail() {
@@ -32,3 +33,6 @@ done
 [[ -s $target$OPT/acw/.env ]] || fail "restored file missing: $OPT/acw/.env"
 
 echo "restore test passed: ${#names[@]} databases intact, .env present"
+
+printf 'restic_job_last_success_timestamp_seconds{unit="restic-restore-test"} %s\n' "$(date +%s)" >"$TEXTFILE_DIR/restic-restore-test.prom.tmp"
+mv "$TEXTFILE_DIR/restic-restore-test.prom.tmp" "$TEXTFILE_DIR/restic-restore-test.prom"

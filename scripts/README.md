@@ -38,6 +38,12 @@ The directory that holds the restic credentials:
 install -m 0644 host/etc/tmpfiles.d/restic.conf /etc/tmpfiles.d/ && systemd-tmpfiles --create restic.conf
 ```
 
+The directory Alloy's textfile collector reads, where the restic jobs write their last success time:
+
+```
+install -m 0644 host/etc/tmpfiles.d/node-exporter-textfile.conf /etc/tmpfiles.d/ && systemd-tmpfiles --create node-exporter-textfile.conf
+```
+
 Swap: a 2 GB `/swapfile`, activated by `swapfile.swap` instead of an `/etc/fstab` line, with `vm.swappiness` 10 so the kernel drops page cache before it swaps out the apps. On a new host, create the file first (`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile`), then:
 
 ```
@@ -73,6 +79,8 @@ install -m 0644 host/etc/systemd/system/*.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer
 ```
+
+After a successful run, `restic-backup` and `restic-restore-test` write `restic_job_last_success_timestamp_seconds{unit="<job>"}` to `/var/lib/node_exporter/textfile_collector/<job>.prom`; Alloy sends it to Grafana Cloud, where the alerts "Restic backup stale" (older than 26 hours, or missing) and "Restic restore test stale" (older than 32 days) mail the owner, so a job that stops running is noticed, not only one that fails.
 
 Run one by hand with `systemctl start <job>.service` (it waits until the job ends) and read it with `journalctl -u <job>.service`.
 

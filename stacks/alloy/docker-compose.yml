@@ -82,6 +82,10 @@ configs:
                 netclass {
                     ignored_devices = "^(veth.*|br-.*|docker.*|lo)$"
                 }
+
+                textfile {
+                    directory = "/rootfs/var/lib/node_exporter/textfile_collector"
+                }
             }
 
             prometheus.scrape "unix" {
