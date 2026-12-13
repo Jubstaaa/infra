@@ -1,15 +1,12 @@
 infisical:
   address: "https://eu.infisical.com"
+  revoke-credentials-on-shutdown: true
 auth:
   type: "universal-auth"
   config:
     client-id: "/etc/infisical-agent/client-id"
     client-secret: "/etc/infisical-agent/client-secret"
     remove_client_secret_on_read: false
-sinks:
-  - type: "file"
-    config:
-      path: "/var/lib/infisical-agent/access-token"
 templates:
   - source-path: /etc/infisical-agent/templates/acw.tpl
     destination-path: /opt/acw/.env
