@@ -18,13 +18,23 @@ The deploy runs `docker compose --project-directory /opt/<stack>`, so project an
 
 ## Host configuration
 
-`host/` holds the host's own configuration at its path on the host: `host/etc/ssh/sshd_config.d/00-hardening.conf` is `/etc/ssh/sshd_config.d/00-hardening.conf`. It covers the infisical-agent config, templates and unit, `env-reload`, the scheduled jobs (their systemd units and scripts), sshd, fail2ban, ufw, Docker's `daemon.json`, and `authorized_keys`. No file holds a secret: templates name Infisical keys, and `authorized_keys` holds public keys. The address the failed-job mail comes from and the SMTP login live in Infisical, because this repository is public. Not covered: `rclone.conf` (crypt passwords).
+`host/` holds the host's own configuration at its path on the host: `host/etc/ssh/sshd_config.d/00-hardening.conf` is `/etc/ssh/sshd_config.d/00-hardening.conf`. It covers the infisical-agent config, templates and unit, `env-reload`, the scheduled jobs (their systemd units and scripts), the host deploy lock file, sshd, fail2ban, ufw, Docker's `daemon.json`, and `authorized_keys`. No file holds a secret: templates name Infisical keys, and `authorized_keys` holds public keys. The address the failed-job mail comes from and the SMTP login live in Infisical, because this repository is public. Not covered: `rclone.conf` (crypt passwords).
 
 Nothing installs these files. A change is a pull request, and after the merge it is installed by hand, then reloaded:
 
 ```
 install -m 0644 host/etc/ssh/sshd_config.d/00-hardening.conf /etc/ssh/sshd_config.d/ && rm -f /etc/ssh/sshd_config.d/99-hardening.conf && sshd -t && systemctl reload ssh
 ```
+
+The deploy lock file:
+
+```
+install -m 0644 host/etc/tmpfiles.d/kamal-deploy-lock.conf /etc/tmpfiles.d/ && systemd-tmpfiles --create kamal-deploy-lock.conf
+```
+
+### Host deploy lock
+
+Everything that pulls, recreates or prunes containers holds `flock` on `/run/lock/kamal-deploy.lock`, so only one of them runs at a time: every Kamal deploy and the stacks deploy (the `kamal` and `host-lock` actions of deploy-actions), `image-prune` (its unit) and `env-reload` (its infisical-agent command). The file belongs to root with mode 0644, created at boot by `kamal-deploy-lock.conf`: with `fs.protected_regular` a file owned by `deploy` could not be opened by root's `flock`, while root's file can be opened by `deploy`.
 
 `host-drift.timer` compares the host with `host/` on `main` every morning, and the script installed by hand (`scripts/installed-copies.txt`: `app-snapshot`) with its copy. It lists files that differ, are missing, or sit unlisted in a managed directory (the infisical-agent templates), by name only, and fails, so a hand edit on the host or an install that was forgotten shows up as a failed job and a mail.
 
