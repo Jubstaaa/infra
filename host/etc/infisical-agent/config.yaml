@@ -25,13 +25,6 @@ templates:
       execute:
         command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload statbox 1001
         timeout: 900
-  - source-path: /etc/infisical-agent/templates/beszel.tpl
-    destination-path: /opt/beszel/.env
-    config:
-      polling-interval: 60s
-      execute:
-        command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload beszel
-        timeout: 900
   - source-path: /etc/infisical-agent/templates/standup-mr.tpl
     destination-path: /opt/standup-mr/.env
     config:
@@ -53,13 +46,6 @@ templates:
       execute:
         command: /usr/bin/chmod 600 /etc/restic/env
         timeout: 30
-  - source-path: /etc/infisical-agent/templates/glitchtip.tpl
-    destination-path: /opt/glitchtip/.env
-    config:
-      polling-interval: 60s
-      execute:
-        command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload glitchtip
-        timeout: 900
   - source-path: /etc/infisical-agent/templates/jobs.tpl
     destination-path: /etc/webgooh-jobs.env
     config:

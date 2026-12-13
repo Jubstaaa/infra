@@ -57,9 +57,8 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 
 | Timer | When (Istanbul) | What |
 | --- | --- | --- |
-| `glitchtip-backup` | daily 06:02 | `pg_dump` of GlitchTip into `/opt/glitchtip/backups`, see [the GlitchTip README](../stacks/glitchtip/README.md#backup-and-restore) |
-| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, `/opt` and the GlitchTip `uploads` volume into the restic repository `s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3` (restic's own S3 backend on DigitalOcean Spaces), 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
-| `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases, `acw/.env` and the GlitchTip uploads restored into a scratch directory and verified |
+| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, and `/opt` into the restic repository `s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3` (restic's own S3 backend on DigitalOcean Spaces), 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
+| `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases and `acw/.env` restored into a scratch directory and verified |
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
 
@@ -69,10 +68,10 @@ Install or update, as root from a checkout of `main`:
 
 ```
 install -D -m 0644 host/etc/restic/databases /etc/restic/databases
-install -m 0755 host/usr/local/bin/{glitchtip-backup,restic-backup,restic-restore-test,image-prune,host-drift,notify-failure} /usr/local/bin/
+install -m 0755 host/usr/local/bin/{restic-backup,restic-restore-test,image-prune,host-drift,notify-failure} /usr/local/bin/
 install -m 0644 host/etc/systemd/system/*.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now glitchtip-backup.timer restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer
+systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer
 ```
 
 Run one by hand with `systemctl start <job>.service` (it waits until the job ends) and read it with `journalctl -u <job>.service`.
