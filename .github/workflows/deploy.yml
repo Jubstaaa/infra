@@ -31,7 +31,7 @@ jobs:
                   persist-credentials: false
 
             - name: Pin the droplet host key
-              uses: Jubstaaa/deploy-actions/ssh@e5963ff3911168bec6cac1e7734a4e5e5279c1fa # v7.1.2
+              uses: Jubstaaa/deploy-actions/ssh@3637da86f307e3f85c1d91160aa8217009eaea10 # v8.0.3
               with:
                   host: ${{ secrets.STACKS_DEPLOY_HOST }}
                   user: deploy
@@ -39,17 +39,27 @@ jobs:
                   known-hosts: ${{ secrets.STACKS_DEPLOY_KNOWN_HOSTS }}
                   alias: droplet
 
-            - name: Validate, install and start every stack
+            - name: Validate and install every stack
+              id: install
               run: |
+                  stacks=()
                   for dir in stacks/*/; do
                       stack=$(basename "$dir")
                       compose="docker compose --project-directory /opt/$stack"
-                      echo "::group::$stack"
                       # shellcheck disable=SC2029
                       ssh droplet "$compose -f - config -q" <"$dir/docker-compose.yml"
                       # shellcheck disable=SC2029
                       ssh droplet "cat >/opt/$stack/docker-compose.yml" <"$dir/docker-compose.yml"
-                      # shellcheck disable=SC2029
-                      ssh droplet "$compose up -d --wait --wait-timeout 180 --remove-orphans"
-                      echo "::endgroup::"
+                      stacks+=("$stack")
                   done
+                  echo "stacks=${stacks[*]}" >>"$GITHUB_OUTPUT"
+
+            - name: Start every stack under the host deploy lock
+              uses: Jubstaaa/deploy-actions/host-lock@3637da86f307e3f85c1d91160aa8217009eaea10 # v8.0.3
+              with:
+                  run: |
+                      set -e
+                      for stack in ${{ steps.install.outputs.stacks }}; do
+                          echo "starting $stack"
+                          docker compose --project-directory "/opt/$stack" up -d --wait --wait-timeout 180 --remove-orphans
+                      done

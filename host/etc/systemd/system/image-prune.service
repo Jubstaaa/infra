@@ -5,5 +5,5 @@ After=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/image-prune
-TimeoutStartSec=600
+ExecStart=/usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/image-prune
+TimeoutStartSec=1200
