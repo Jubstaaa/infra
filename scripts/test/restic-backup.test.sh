@@ -72,7 +72,7 @@ expect() {
 
 setup_opt
 expect "a full backup passes" 0 "$backup"
-grep -q -- '--group-by host,tags --keep-daily 30 --keep-monthly 12 --prune' "$work/calls.log" || { echo "FAIL prunes with the retention"; failures=$((failures + 1)); }
+grep -q 'restic forget' "$work/calls.log" && { echo "FAIL the host forgets or prunes snapshots"; failures=$((failures + 1)); }
 grep -q -- "--exclude \*.db " "$work/calls.log" || { echo "FAIL excludes the live databases"; failures=$((failures + 1)); }
 grep -qE '^restic_job_last_success_timestamp_seconds\{unit="restic-backup"\} [0-9]+$' "$work/textfile/restic-backup.prom" || { echo "FAIL writes the backup success metric"; failures=$((failures + 1)); }
 expect "the restore test passes on that backup" 0 "$restore_test"
@@ -90,7 +90,18 @@ expect "a corrupt database snapshot fails" 1 "$backup"
 
 setup_opt
 FAKE_DROP='acw/\.env$' expect "a snapshot without the acw env fails" 1 "$backup"
-grep -q 'restic forget' "$work/calls.log" && { echo "FAIL pruned after a bad snapshot"; failures=$((failures + 1)); }
+
+setup_opt
+mkdir -p "$opt/statbox/data"
+echo data >"$opt/statbox/data/stats.db"
+expect "an unlisted database fails before any upload" 1 "$backup"
+grep -q 'restic backup' "$work/calls.log" && { echo "FAIL uploaded without the unlisted database"; failures=$((failures + 1)); }
+grep -q "statbox/data/stats.db" "$work/out" || { echo "FAIL names the unlisted database"; failures=$((failures + 1)); }
+
+setup_opt
+mkdir -p "$opt/acw/snapshots" "$opt/acw/cache" "$opt/acw/old.failed-1"
+for dir in snapshots cache old.failed-1; do echo data >"$opt/acw/$dir/acw.db"; done
+expect "databases in excluded paths are not reported" 0 "$backup"
 
 setup_opt
 printf '# nothing listed\n' >"$work/empty-list"

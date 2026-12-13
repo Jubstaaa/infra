@@ -1,0 +1,30 @@
+name: restic prune
+
+on:
+    schedule:
+        - cron: '0 11 * * 0'
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: restic-prune
+    cancel-in-progress: false
+
+jobs:
+    prune:
+        name: prune
+        if: github.event_name == 'schedule' || github.actor == github.repository_owner
+        runs-on: ubuntu-24.04
+        environment: Backups
+        timeout-minutes: 60
+        container:
+            image: restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+        env:
+            RESTIC_REPOSITORY: s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic
+            RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+            AWS_ACCESS_KEY_ID: ${{ secrets.RESTIC_PRUNE_ACCESS_KEY_ID }}
+            AWS_SECRET_ACCESS_KEY: ${{ secrets.RESTIC_PRUNE_SECRET_ACCESS_KEY }}
+        steps:
+            - name: Forget old snapshots and prune unused data
+              run: restic forget --retry-lock 30m --host ilkerbalcilar --tag nightly --group-by host,tags --keep-daily 30 --keep-monthly 12 --prune

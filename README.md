@@ -74,6 +74,7 @@ As root on the host, for one stack: edit `/opt/<stack>/docker-compose.yml`, then
 | `STACKS_DEPLOY_KNOWN_HOSTS` | `Production` environment secret | Pinned host key for that address (`ssh-keyscan -t ed25519 <host>`, verified out of band). |
 | `STACKS_DEPLOY_SSH_KEY` | `Production` environment secret | Private key of `gh-actions-infra-deploy`; the public half is in `host/home/deploy/.ssh/authorized_keys`. To rotate: add the new line, update the secret, deploy, remove the old line. |
 | per-stack keys | Infisical, rendered to `/opt/<stack>/.env` | Listed in each stack's `.env.example`. |
+| `RESTIC_PASSWORD`, `RESTIC_PRUNE_ACCESS_KEY_ID`, `RESTIC_PRUNE_SECRET_ACCESS_KEY` | `Backups` environment secrets, restricted to `main` | The restic repository password and the prune job's own limited Spaces key (Read/Write/Delete on `ilkerbalcilar-backups`), used only by the `restic prune` workflow. |
 | `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `NOTIFY_EMAIL` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/host-jobs.env` by `jobs.tpl` | Brevo SMTP login, sender and recipient of the failed-job mail. Used only on the host. |
 
 ## Security
