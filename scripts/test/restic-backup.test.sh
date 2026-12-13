@@ -42,20 +42,17 @@ chmod +x "$work/restic" "$work/sqlite3"
 setup_opt() {
     opt=$work/opt
     rm -rf "$opt" "$work/state"
-    mkdir -p "$opt/acw/data/payload-data" "$opt/standup-mr/data" "$opt/beszel/data" "$work/state"
-    for db in acw/data/payload-data/acw standup-mr/data/standup beszel/data/data; do
+    mkdir -p "$opt/acw/data/payload-data" "$opt/standup-mr/data" "$work/state"
+    for db in acw/data/payload-data/acw standup-mr/data/standup; do
         echo data >"$opt/$db.db"
     done
     echo SECRET=x >"$opt/acw/.env"
-    rm -rf "$work/uploads"
-    mkdir -p "$work/uploads"
-    echo file >"$work/uploads/attachment"
     : >"$work/calls.log"
 }
 
 run() {
     local script=$1
-    env RESTIC="$work/restic" DATABASES="${DATABASES:-$here/../../host/etc/restic/databases}" SQLITE="$work/sqlite3" OPT="$opt" UPLOADS="$work/uploads" STAGE="$work/stage" LOG="$work/backup.log" \
+    env RESTIC="$work/restic" DATABASES="${DATABASES:-$here/../../host/etc/restic/databases}" SQLITE="$work/sqlite3" OPT="$opt" STAGE="$work/stage" LOG="$work/backup.log" \
         FAKE_LOG="$work/calls.log" FAKE_STATE="$work/state" FAKE_DROP="${FAKE_DROP:-}" \
         "$script" >"$work/out" 2>&1
 }
@@ -74,7 +71,7 @@ expect() {
 
 setup_opt
 expect "a full backup passes" 0 "$backup"
-grep -q -- '--keep-daily 30 --keep-monthly 12 --prune' "$work/calls.log" || { echo "FAIL prunes with the retention"; failures=$((failures + 1)); }
+grep -q -- '--group-by host,tags --keep-daily 30 --keep-monthly 12 --prune' "$work/calls.log" || { echo "FAIL prunes with the retention"; failures=$((failures + 1)); }
 grep -q -- "--exclude \*.db " "$work/calls.log" || { echo "FAIL excludes the live databases"; failures=$((failures + 1)); }
 expect "the restore test passes on that backup" 0 "$restore_test"
 
@@ -84,15 +81,12 @@ expect "a missing database fails before any upload" 1 "$backup"
 grep -q 'restic backup' "$work/calls.log" && { echo "FAIL uploaded without the database"; failures=$((failures + 1)); }
 
 setup_opt
-echo corrupt >"$opt/beszel/data/data.db"
+echo corrupt >"$opt/standup-mr/data/standup.db"
 expect "a corrupt database snapshot fails" 1 "$backup"
 
 setup_opt
 FAKE_DROP='acw/\.env$' expect "a snapshot without the acw env fails" 1 "$backup"
 grep -q 'restic forget' "$work/calls.log" && { echo "FAIL pruned after a bad snapshot"; failures=$((failures + 1)); }
-
-setup_opt
-FAKE_DROP='/uploads$' expect "a snapshot without the GlitchTip uploads fails" 1 "$backup"
 
 setup_opt
 printf '# nothing listed\n' >"$work/empty-list"

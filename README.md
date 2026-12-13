@@ -25,7 +25,7 @@ CI runs the same steps, plus actionlint, yamllint and gitleaks over the full his
 
 `scripts/check.sh` resolves every stack with `docker compose config` and checks each service: published ports bound to `127.0.0.1`; no `privileged`; `security_opt` with `no-new-privileges:true`; no `network_mode: host`, `docker.sock` mount, `cap_add`, or `pid`/`ipc: host` unless listed in `scripts/policy-exceptions.txt`; images pinned by digest (`tag@sha256:...`) or a commit-SHA tag, never `latest`; `restart` and `mem_limit` set; no `.env`, `.pem` or `.key` committed. It also refuses a `host/root/.ssh/authorized_keys` without the owner key.
 
-A service that really needs one of the excepted features gets one line in `scripts/policy-exceptions.txt` (`network-host`, `docker-sock`, `cap-add`, `pid-host` or `ipc-host`, then `<stack>/<service>`), for example `docker-sock beszel/beszel-agent`; the pull request review is the approval.
+A service that really needs one of the excepted features gets one line in `scripts/policy-exceptions.txt` (`network-host`, `docker-sock`, `cap-add`, `pid-host` or `ipc-host`, then `<stack>/<service>`), for example `docker-sock alloy/alloy`; the pull request review is the approval.
 
 ### Add a stack
 
@@ -39,10 +39,8 @@ A service that really needs one of the excepted features gets one line in `scrip
 | Stack | What |
 | --- | --- |
 | `alloy` | Grafana Alloy: host metrics (`prometheus.exporter.unix`), per-container CPU and memory (`prometheus.exporter.cadvisor`) and every container's logs to Grafana Cloud, config inline in the compose file. Keys from Infisical `droplet-deploy` / `prod` / `/alloy`. |
-| `beszel` | System and container metrics hub with its agent. Notes are in `stacks/beszel/README.md`. |
 | `caddy` | TLS and reverse proxy for `acwistanbul.com`, whose DNS is not on Cloudflare. Notes are in `stacks/caddy/README.md`. |
-| `cloudflared` | The Cloudflare Tunnel that is the only way into the admin hostnames (metrics, errors). Notes are in `stacks/cloudflared/README.md`. |
-| `glitchtip` | Error tracking, Postgres 18 and GlitchTip 7 in one compose file. Setup and operation notes are in `stacks/glitchtip/README.md`. |
+| `cloudflared` | The Cloudflare Tunnel that is the only way in for every Cloudflare-proxied hostname on the droplet. Notes are in `stacks/cloudflared/README.md`. |
 
 ### Kamal apps
 
