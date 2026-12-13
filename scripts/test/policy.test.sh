@@ -12,7 +12,7 @@ mkdir -p stacks/demo
 : >exceptions.txt
 failures=0
 
-good='{"image":"nginx:1.27@sha256:0000000000000000000000000000000000000000000000000000000000000001","restart":"unless-stopped","mem_limit":"128m","ports":[{"host_ip":"127.0.0.1","published":"8080"}]}'
+good='{"image":"nginx:1.27@sha256:0000000000000000000000000000000000000000000000000000000000000001","restart":"unless-stopped","mem_limit":"128m","security_opt":["no-new-privileges:true"],"ports":[{"host_ip":"127.0.0.1","published":"8080"}]}'
 
 run_policy() {
     jq -n --argjson svc "$1" '{services: {app: $svc}}' >model.json
@@ -43,6 +43,8 @@ expect "latest with a digest still fails" 1 "$(mutate '.image = "nginx:latest@sh
 expect "registry port is not a tag" 1 "$(mutate '.image = "localhost:5000/nginx"')"
 expect "missing restart fails" 1 "$(mutate 'del(.restart)')"
 expect "missing mem_limit fails" 1 "$(mutate 'del(.mem_limit)')"
+expect "missing no-new-privileges fails" 1 "$(mutate 'del(.security_opt)')"
+expect "no-new-privileges false fails" 1 "$(mutate '.security_opt = ["no-new-privileges:false"]')"
 expect "privileged fails" 1 "$(mutate '.privileged = true')"
 expect "public port fails" 1 "$(mutate '.ports = [{"host_ip":"0.0.0.0","published":"80"}]')"
 expect "unbound port fails" 1 "$(mutate '.ports = [{"published":"80"}]')"

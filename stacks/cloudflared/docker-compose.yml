@@ -4,6 +4,7 @@ services:
         container_name: cloudflared
         restart: unless-stopped
         mem_limit: 128m
+        security_opt: ['no-new-privileges:true']
         command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
         healthcheck:
             test: ['CMD', 'cloudflared', 'tunnel', '--metrics', '127.0.0.1:20241', 'ready']

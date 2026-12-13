@@ -4,6 +4,7 @@ services:
         container_name: beszel
         restart: unless-stopped
         mem_limit: 192m
+        security_opt: ['no-new-privileges:true']
         healthcheck:
             test: ['CMD', '/beszel', 'health', '--url', 'http://127.0.0.1:8090']
             interval: 30s
@@ -28,6 +29,7 @@ services:
         container_name: beszel-agent
         restart: unless-stopped
         mem_limit: 64m
+        security_opt: ['no-new-privileges:true']
         healthcheck:
             test: ['CMD', '/agent', 'health']
             interval: 30s
