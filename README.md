@@ -38,7 +38,7 @@ A service that really needs one of the excepted features gets one line in `scrip
 
 | Stack | What |
 | --- | --- |
-| `alloy` | Grafana Alloy: host metrics (`prometheus.exporter.unix`), per-container CPU and memory (`prometheus.exporter.cadvisor`) and every container's logs, plus the `infisical-agent` unit's journal (`service="infisical-agent"`), to Grafana Cloud, config inline in the compose file. Keys from Infisical `droplet-deploy` / `prod` / `/alloy`. |
+| `alloy` | Grafana Alloy: host metrics (`prometheus.exporter.unix`, including the restic jobs' last success time from its textfile collector), per-container CPU and memory (`prometheus.exporter.cadvisor`) and every container's logs, plus the `infisical-agent` unit's journal (`service="infisical-agent"`), to Grafana Cloud, config inline in the compose file. Keys from Infisical `droplet-deploy` / `prod` / `/alloy`. |
 | `caddy` | TLS and reverse proxy for `acwistanbul.com`, whose DNS is not on Cloudflare. Notes are in `stacks/caddy/README.md`. |
 | `cloudflared` | The Cloudflare Tunnel that is the only way in for every Cloudflare-proxied hostname on the droplet. Notes are in `stacks/cloudflared/README.md`. |
 

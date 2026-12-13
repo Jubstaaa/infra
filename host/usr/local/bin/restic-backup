@@ -8,6 +8,7 @@ OPT=${OPT:-/opt}
 STAGE=${STAGE:-/var/lib/restic-stage}
 DATABASES=${DATABASES:-/etc/restic/databases}
 LOG=${LOG:-/var/log/restic-backup.log}
+TEXTFILE_DIR=${TEXTFILE_DIR:-/var/lib/node_exporter/textfile_collector}
 HOST_TAG=ilkerbalcilar
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$LOG"; }
@@ -60,3 +61,6 @@ log "snapshot holds every sentinel"
     fail "restic forget --prune"
 rm -rf "$STAGE"
 log "ok: $("$RESTIC" snapshots --host "$HOST_TAG" --tag nightly --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))') snapshots kept"
+
+printf 'restic_job_last_success_timestamp_seconds{unit="restic-backup"} %s\n' "$(date +%s)" >"$TEXTFILE_DIR/restic-backup.prom.tmp"
+mv "$TEXTFILE_DIR/restic-backup.prom.tmp" "$TEXTFILE_DIR/restic-backup.prom"
