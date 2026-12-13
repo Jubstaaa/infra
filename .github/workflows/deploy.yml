@@ -39,11 +39,12 @@ jobs:
                   known-hosts: ${{ secrets.STACKS_DEPLOY_KNOWN_HOSTS }}
                   alias: droplet
 
-            - name: Validate and install every stack
-              id: install
+            - name: Validate and stage every stack
+              id: stage
               run: |
                   stacks=()
                   changed=()
+                  ssh droplet 'rm -rf ~/stacks-stage && mkdir -m 0700 ~/stacks-stage'
                   for dir in stacks/*/; do
                       stack=$(basename "$dir")
                       compose="docker compose --project-directory /opt/$stack"
@@ -54,22 +55,26 @@ jobs:
                           changed+=("$stack")
                       fi
                       # shellcheck disable=SC2029
-                      ssh droplet "cat >/opt/$stack/docker-compose.yml" <"$dir/docker-compose.yml"
+                      ssh droplet "cat >~/stacks-stage/$stack.yml" <"$dir/docker-compose.yml"
                       stacks+=("$stack")
                   done
                   echo "stacks=${stacks[*]}" >>"$GITHUB_OUTPUT"
                   echo "changed=${changed[*]}" >>"$GITHUB_OUTPUT"
 
-            - name: Start every stack under the host deploy lock
+            - name: Install and start every stack under the host deploy lock
               uses: Jubstaaa/deploy-actions/host-lock@3637da86f307e3f85c1d91160aa8217009eaea10 # v8.0.3
               with:
                   run: |
                       set -e
-                      for stack in ${{ steps.install.outputs.stacks }}; do
+                      for stack in ${{ steps.stage.outputs.stacks }}; do
+                          cat ~/stacks-stage/"$stack".yml >/opt/"$stack"/docker-compose.yml
+                      done
+                      for stack in ${{ steps.stage.outputs.stacks }}; do
                           recreate=
-                          case " ${{ steps.install.outputs.changed }} " in
+                          case " ${{ steps.stage.outputs.changed }} " in
                               *" $stack "*) recreate=--force-recreate ;;
                           esac
                           echo "starting $stack $recreate"
                           docker compose --project-directory "/opt/$stack" up -d --wait --wait-timeout 180 --remove-orphans $recreate
                       done
+                      rm -rf ~/stacks-stage
