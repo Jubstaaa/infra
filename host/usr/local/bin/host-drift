@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-REPO_URL=${REPO_URL:-https://github.com/Jubstaaa/webgooh-stacks}
+REPO_URL=${REPO_URL:-https://github.com/Jubstaaa/infra}
 ROOT=${ROOT:-}
 MANAGED_DIRS=(/etc/infisical-agent/templates)
 
