@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-export RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-rclone:spaces:webgooh-backups/restic}
-export RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/root/.config/restic/password}
-export RCLONE_CONFIG=${RCLONE_CONFIG:-/root/.config/rclone/rclone.conf}
+export RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3}
 RESTIC=${RESTIC:-restic}
 SQLITE=${SQLITE:-sqlite3}
 OPT=${OPT:-/opt}

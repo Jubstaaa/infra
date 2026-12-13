@@ -54,11 +54,11 @@ templates:
         command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload cloudflared
         timeout: 900
   - source-path: /etc/infisical-agent/templates/restic.tpl
-    destination-path: /root/.config/restic/password
+    destination-path: /etc/restic/env
     config:
       polling-interval: 60s
       execute:
-        command: /usr/bin/chmod 600 /root/.config/restic/password
+        command: /usr/bin/chmod 600 /etc/restic/env
         timeout: 30
   - source-path: /etc/infisical-agent/templates/glitchtip.tpl
     destination-path: /opt/glitchtip/.env
