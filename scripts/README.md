@@ -18,7 +18,7 @@ The deploy runs `docker compose --project-directory /opt/<stack>`, so project an
 
 ## Host configuration
 
-`host/` holds the host's own configuration at its path on the host: `host/etc/ssh/sshd_config.d/00-hardening.conf` is `/etc/ssh/sshd_config.d/00-hardening.conf`. It covers the infisical-agent config, templates and unit, `env-reload`, the scheduled jobs (their systemd units and scripts), the host deploy lock file, sshd, fail2ban, ufw, Docker's `daemon.json`, the swap file unit with `vm.swappiness`, and `authorized_keys`. No file holds a secret: templates name Infisical keys, and `authorized_keys` holds public keys. The address the failed-job mail comes from and the SMTP login live in Infisical, because this repository is public. Not covered: `rclone.conf` (crypt passwords).
+`host/` holds the host's own configuration at its path on the host: `host/etc/ssh/sshd_config.d/00-hardening.conf` is `/etc/ssh/sshd_config.d/00-hardening.conf`. It covers the infisical-agent config, templates and unit, `env-reload`, the scheduled jobs (their systemd units and scripts), the host deploy lock file, sshd, fail2ban, ufw, Docker's `daemon.json`, the swap file unit with `vm.swappiness`, and `authorized_keys`. No file holds a secret: templates name Infisical keys, and `authorized_keys` holds public keys. The address the failed-job mail comes from and the SMTP login live in Infisical, because this repository is public.
 
 Nothing installs these files. A change is a pull request, and after the merge it is installed by hand, then reloaded:
 
@@ -52,7 +52,7 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 | Timer | When (Istanbul) | What |
 | --- | --- | --- |
 | `glitchtip-backup` | daily 06:02 | `pg_dump` of GlitchTip into `/opt/glitchtip/backups`, see [the GlitchTip README](../stacks/glitchtip/README.md#backup-and-restore) |
-| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, `/opt` and the GlitchTip `uploads` volume into the restic repository `rclone:spaces:webgooh-backups/restic`, 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
+| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, `/opt` and the GlitchTip `uploads` volume into the restic repository `s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3` (restic's own S3 backend on DigitalOcean Spaces), 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
 | `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases, `acw/.env` and the GlitchTip uploads restored into a scratch directory and verified |
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
@@ -71,8 +71,17 @@ systemctl enable --now glitchtip-backup.timer restic-backup.timer restic-restore
 
 Run one by hand with `systemctl start <job>.service` (it waits until the job ends) and read it with `journalctl -u <job>.service`.
 
-The restic password is `RESTIC_PASSWORD` in Infisical `droplet-deploy` / `prod` / `/backups`, rendered to `/root/.config/restic/password`; the Spaces keys stay in `/root/.config/rclone/rclone.conf`. A restore:
+Everything a restore needs is in Infisical `droplet-deploy` / `prod` / `/backups`: `RESTIC_PASSWORD` and the Spaces key pair `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `restic.tpl` renders them to `/etc/restic/env` (root 0600), which the backup and restore-test units load. A restore on the host:
 
 ```
-RCLONE_CONFIG=/root/.config/rclone/rclone.conf restic -r rclone:spaces:webgooh-backups/restic -p /root/.config/restic/password restore latest --host webgooh --target <dir>
+set -a; . /etc/restic/env; set +a
+restic -r s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3 restore latest --host webgooh --tag nightly --target <dir>
+```
+
+On any other machine with Docker and the Infisical CLI (the droplet gone):
+
+```
+infisical run --env prod --path /backups --projectId 6dfca7ee-531a-4c88-859b-51cc45a74b59 -- \
+    docker run --rm -e RESTIC_PASSWORD -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e RESTIC_REPOSITORY=s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3 \
+    -v "$PWD/restore:/restore" restic/restic:0.18.1 restore latest --host webgooh --tag nightly --target /restore
 ```
