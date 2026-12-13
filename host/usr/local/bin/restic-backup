@@ -7,6 +7,7 @@ export RCLONE_CONFIG=${RCLONE_CONFIG:-/root/.config/rclone/rclone.conf}
 RESTIC=${RESTIC:-restic}
 SQLITE=${SQLITE:-sqlite3}
 OPT=${OPT:-/opt}
+UPLOADS=${UPLOADS:-/var/lib/docker/volumes/glitchtip_uploads/_data}
 STAGE=${STAGE:-/var/lib/restic-stage}
 DATABASES=${DATABASES:-/etc/restic/databases}
 LOG=${LOG:-/var/log/restic-backup.log}
@@ -31,7 +32,7 @@ snapshot_db() {
 }
 [[ -r $DATABASES ]] || fail "missing database list $DATABASES"
 names=()
-sentinels=("$OPT/acw/.env")
+sentinels=("$OPT/acw/.env" "$UPLOADS")
 while read -r name path extra; do
     [[ -z $name || $name == \#* ]] && continue
     [[ $name =~ ^[a-z0-9][a-z0-9-]*$ && -n $path && -z $extra && $path != *..* ]] ||
@@ -50,7 +51,7 @@ log "database snapshots taken: ${names[*]}"
     --exclude '*.db' --exclude '*.db-wal' --exclude '*.db-shm' --exclude '*.db.bak*' \
     --exclude "$OPT/*/snapshots" \
     --exclude '*.failed-*' \
-    "$OPT" "$STAGE" >>"$LOG" 2>&1 || fail "restic backup"
+    "$OPT" "$STAGE" "$UPLOADS" >>"$LOG" 2>&1 || fail "restic backup"
 
 "$RESTIC" ls latest --host "$HOST_TAG" --tag nightly >"$STAGE/listing" 2>>"$LOG" || fail "restic ls"
 for must in "${sentinels[@]}"; do

@@ -7,6 +7,7 @@ export RCLONE_CONFIG=${RCLONE_CONFIG:-/root/.config/rclone/rclone.conf}
 RESTIC=${RESTIC:-restic}
 SQLITE=${SQLITE:-sqlite3}
 OPT=${OPT:-/opt}
+UPLOADS=${UPLOADS:-/var/lib/docker/volumes/glitchtip_uploads/_data}
 STAGE=${STAGE:-/var/lib/restic-stage}
 DATABASES=${DATABASES:-/etc/restic/databases}
 HOST_TAG=webgooh
@@ -21,7 +22,7 @@ fail() {
 target=$(mktemp -d /var/tmp/restic-restore-test.XXXXXX)
 trap 'rm -rf "$target"' EXIT
 "$RESTIC" restore latest --host "$HOST_TAG" --tag nightly --target "$target" \
-    --include "$STAGE" --include "$OPT/acw/.env" ||
+    --include "$STAGE" --include "$OPT/acw/.env" --include "$UPLOADS" ||
     fail "restic restore"
 
 mapfile -t names < <(awk '$1 !~ /^(#|$)/ { print $1 }' "$DATABASES")
@@ -32,5 +33,6 @@ for name in "${names[@]}"; do
     [[ $("$SQLITE" "$db" 'PRAGMA integrity_check;') == ok ]] || fail "restored database corrupt: $name"
 done
 [[ -s $target$OPT/acw/.env ]] || fail "restored file missing: $OPT/acw/.env"
+[[ -d $target$UPLOADS ]] || fail "restored directory missing: $UPLOADS"
 
-echo "restore test passed: ${#names[@]} databases intact, .env present"
+echo "restore test passed: ${#names[@]} databases intact, .env and GlitchTip uploads present"
