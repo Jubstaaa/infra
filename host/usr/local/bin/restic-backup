@@ -30,6 +30,7 @@ snapshot_db() {
 }
 [[ -r $DATABASES ]] || fail "missing database list $DATABASES"
 names=()
+declare -A listed=()
 sentinels=("$OPT/acw/.env")
 while read -r name path extra; do
     [[ -z $name || $name == \#* ]] && continue
@@ -37,12 +38,19 @@ while read -r name path extra; do
         fail "malformed line in $DATABASES: $name $path $extra"
     snapshot_db "$name" "$OPT/$path"
     names+=("$name")
+    listed[$OPT/$path]=1
     sentinels+=("$STAGE/$name.sqlite")
 done <"$DATABASES"
 ((${#names[@]})) || fail "no databases listed in $DATABASES"
 log "database snapshots taken: ${names[*]}"
 
-"$RESTIC" backup --host "$HOST_TAG" --tag nightly --one-file-system \
+unlisted=()
+while IFS= read -r -d '' db; do
+    [[ -v listed[$db] ]] || unlisted+=("$db")
+done < <(find "$OPT" -xdev \( -name cache -o -name '*.failed-*' -o -path "$OPT/digitalocean" -o -path "$OPT/containerd" -o -path "$OPT/*/snapshots" \) -prune -o -type f -name '*.db' -print0)
+((${#unlisted[@]} == 0)) || fail "SQLite files not listed in $DATABASES, the backup would skip them: ${unlisted[*]}"
+
+"$RESTIC" backup --retry-lock 20m --host "$HOST_TAG" --tag nightly --one-file-system \
     --exclude cache \
     --exclude "$OPT/digitalocean" \
     --exclude "$OPT/containerd" \
@@ -57,10 +65,8 @@ for must in "${sentinels[@]}"; do
 done
 log "snapshot holds every sentinel"
 
-"$RESTIC" forget --host "$HOST_TAG" --tag nightly --group-by host,tags --keep-daily 30 --keep-monthly 12 --prune >>"$LOG" 2>&1 ||
-    fail "restic forget --prune"
 rm -rf "$STAGE"
-log "ok: $("$RESTIC" snapshots --host "$HOST_TAG" --tag nightly --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))') snapshots kept"
+log "ok: $("$RESTIC" snapshots --host "$HOST_TAG" --tag nightly --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))') snapshots in the repository"
 
 printf 'restic_job_last_success_timestamp_seconds{unit="restic-backup"} %s\n' "$(date +%s)" >"$TEXTFILE_DIR/restic-backup.prom.tmp"
 mv "$TEXTFILE_DIR/restic-backup.prom.tmp" "$TEXTFILE_DIR/restic-backup.prom"

@@ -63,10 +63,12 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 
 | Timer | When (Istanbul) | What |
 | --- | --- | --- |
-| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, and `/opt` into the restic repository `s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic` (restic's own S3 backend on DigitalOcean Spaces), 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
+| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, and `/opt` into the restic repository `s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic` (restic's own S3 backend on DigitalOcean Spaces), checked for the irreplaceable files after every run. It fails before the upload when a `*.db` file under `/opt` is not listed, because the backup excludes live database files and only carries the listed snapshots. It never deletes snapshots: the `restic prune` workflow does. Log: `/var/log/restic-backup.log` |
 | `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases and `acw/.env` restored into a scratch directory and verified |
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
+
+The retention runs off the host: the `restic prune` workflow (`.github/workflows/restic-prune.yml`) runs `restic forget --prune` every Sunday at 14:00 Istanbul, keeping 30 daily and 12 monthly snapshots, with its own Spaces key from the `Backups` environment. The host key never has to forget or prune.
 
 Every job service has `OnFailure=notify-failure@%n.service`, which mails the unit's status and last 60 log lines to `NOTIFY_EMAIL` through Brevo SMTP with curl. The SMTP login, the sender and the recipient come from `/etc/host-jobs.env`, rendered by infisical-agent (`jobs.tpl`). A timer that never fires sends nothing: `systemctl list-timers` shows the last and next runs.
 
@@ -84,7 +86,7 @@ After a successful run, `restic-backup` and `restic-restore-test` write `restic_
 
 Run one by hand with `systemctl start <job>.service` (it waits until the job ends) and read it with `journalctl -u <job>.service`.
 
-Everything a restore needs is in Infisical `droplet-deploy` / `prod` / `/backups`: `RESTIC_PASSWORD` and the Spaces key pair `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `restic.tpl` renders them to `/etc/restic/env` in `/etc/restic` (root 0700, from `host/etc/tmpfiles.d/restic.conf`: the agent writes the file 0644), which the backup and restore-test units load. A restore on the host:
+Everything a restore needs is in Infisical `droplet-deploy` / `prod` / `/backups`: `RESTIC_PASSWORD` and the host's Spaces key pair `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a limited key with Read/Write/Delete on the `ilkerbalcilar-backups` bucket only. `restic.tpl` renders them to `/etc/restic/env` in `/etc/restic` (root 0700, from `host/etc/tmpfiles.d/restic.conf`: the agent writes the file 0644), which the backup and restore-test units load. A restore on the host:
 
 ```
 set -a; . /etc/restic/env; set +a
