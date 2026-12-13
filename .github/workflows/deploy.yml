@@ -43,16 +43,22 @@ jobs:
               id: install
               run: |
                   stacks=()
+                  changed=()
                   for dir in stacks/*/; do
                       stack=$(basename "$dir")
                       compose="docker compose --project-directory /opt/$stack"
                       # shellcheck disable=SC2029
                       ssh droplet "$compose -f - config -q" <"$dir/docker-compose.yml"
                       # shellcheck disable=SC2029
+                      if ! ssh droplet "cmp -s - /opt/$stack/docker-compose.yml" <"$dir/docker-compose.yml"; then
+                          changed+=("$stack")
+                      fi
+                      # shellcheck disable=SC2029
                       ssh droplet "cat >/opt/$stack/docker-compose.yml" <"$dir/docker-compose.yml"
                       stacks+=("$stack")
                   done
                   echo "stacks=${stacks[*]}" >>"$GITHUB_OUTPUT"
+                  echo "changed=${changed[*]}" >>"$GITHUB_OUTPUT"
 
             - name: Start every stack under the host deploy lock
               uses: Jubstaaa/deploy-actions/host-lock@3637da86f307e3f85c1d91160aa8217009eaea10 # v8.0.3
@@ -60,6 +66,10 @@ jobs:
                   run: |
                       set -e
                       for stack in ${{ steps.install.outputs.stacks }}; do
-                          echo "starting $stack"
-                          docker compose --project-directory "/opt/$stack" up -d --wait --wait-timeout 180 --remove-orphans
+                          recreate=
+                          case " ${{ steps.install.outputs.changed }} " in
+                              *" $stack "*) recreate=--force-recreate ;;
+                          esac
+                          echo "starting $stack $recreate"
+                          docker compose --project-directory "/opt/$stack" up -d --wait --wait-timeout 180 --remove-orphans $recreate
                       done
