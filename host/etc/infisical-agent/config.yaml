@@ -67,3 +67,10 @@ templates:
       execute:
         command: /usr/bin/chmod 600 /etc/webgooh-jobs.env
         timeout: 30
+  - source-path: /etc/infisical-agent/templates/alloy.tpl
+    destination-path: /opt/alloy/.env
+    config:
+      polling-interval: 60s
+      execute:
+        command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload alloy
+        timeout: 900
