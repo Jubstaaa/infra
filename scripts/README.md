@@ -32,6 +32,12 @@ The deploy lock file:
 install -m 0644 host/etc/tmpfiles.d/kamal-deploy-lock.conf /etc/tmpfiles.d/ && systemd-tmpfiles --create kamal-deploy-lock.conf
 ```
 
+The directory that holds the restic credentials:
+
+```
+install -m 0644 host/etc/tmpfiles.d/restic.conf /etc/tmpfiles.d/ && systemd-tmpfiles --create restic.conf
+```
+
 Swap: a 2 GB `/swapfile`, activated by `swapfile.swap` instead of an `/etc/fstab` line, with `vm.swappiness` 10 so the kernel drops page cache before it swaps out the apps. On a new host, create the file first (`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile`), then:
 
 ```
@@ -71,7 +77,7 @@ systemctl enable --now glitchtip-backup.timer restic-backup.timer restic-restore
 
 Run one by hand with `systemctl start <job>.service` (it waits until the job ends) and read it with `journalctl -u <job>.service`.
 
-Everything a restore needs is in Infisical `droplet-deploy` / `prod` / `/backups`: `RESTIC_PASSWORD` and the Spaces key pair `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `restic.tpl` renders them to `/etc/restic/env` (root 0600), which the backup and restore-test units load. A restore on the host:
+Everything a restore needs is in Infisical `droplet-deploy` / `prod` / `/backups`: `RESTIC_PASSWORD` and the Spaces key pair `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `restic.tpl` renders them to `/etc/restic/env` in `/etc/restic` (root 0700, from `host/etc/tmpfiles.d/restic.conf`: the agent writes the file 0644), which the backup and restore-test units load. A restore on the host:
 
 ```
 set -a; . /etc/restic/env; set +a
