@@ -30,6 +30,8 @@ for service in $(list '.services | keys[]'); do
     [[ $(list "$svc.restart // \"\"") != "" ]] || fail "$service: restart policy is missing"
     [[ $(list "$svc.mem_limit // $svc.deploy.resources.limits.memory // \"\"") != "" ]] || fail "$service: mem_limit is missing"
     [[ $(list "$svc.privileged // false") == false ]] || fail "$service: privileged is not allowed"
+    [[ $(list "[$svc.security_opt[]? | select(test(\"^no-new-privileges([:=]true)?$\"))] | length") != 0 ]] ||
+        fail "$service: security_opt no-new-privileges:true is missing"
 
     open_ports=$(list "[$svc.ports[]? | select(.host_ip != \"127.0.0.1\") | .published] | join(\",\")")
     [[ -z $open_ports ]] || fail "$service: ports not bound to 127.0.0.1: $open_ports"
