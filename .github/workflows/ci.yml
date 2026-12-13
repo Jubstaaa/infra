@@ -12,8 +12,13 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    check:
-        name: check
+    gate:
+        permissions:
+            contents: read
+        uses: Jubstaaa/deploy-actions/.github/workflows/doctor.yml@c14012b46f297750a3493f63f68fc74e04d516c9 # v8.1.0
+
+    test:
+        name: test
         runs-on: ubuntu-24.04
         timeout-minutes: 15
         steps:
@@ -56,14 +61,31 @@ jobs:
             - name: Test the failure mail
               run: scripts/test/notify-failure.test.sh
 
-            - name: Install bats and sqlite3
-              run: sudo apt-get update -qq && sudo apt-get install -y -qq bats sqlite3
+            - name: Install bats
+              uses: bats-core/bats-action@3566550e0f594451ac0f58fcbfdeca93aa29a45e # 4.1.0
+              with:
+                  bats-version: 1.14.0
+                  support-install: false
+                  assert-install: false
+                  detik-install: false
+                  file-install: false
 
             - name: Test env-reload as root (it changes the owner of .env)
-              run: sudo bats scripts/test/env-reload.bats
+              run: sudo "$(command -v bats)" scripts/test/env-reload.bats
 
             - name: Test app-snapshot as root (it switches to the database owner)
-              run: sudo bats scripts/test/app-snapshot.bats
+              run: sudo "$(command -v bats)" scripts/test/app-snapshot.bats
 
             - name: Check the sudoers rules
               run: sudo visudo -c -f host/etc/sudoers.d/app-snapshot
+
+    check:
+        name: check
+        if: always()
+        needs: [gate, test]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+              with:
+                  jobs: ${{ toJSON(needs) }}

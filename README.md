@@ -17,7 +17,7 @@ sudo bats scripts/test                 # env-reload and app-snapshot (need root,
 shellcheck -x scripts/*.sh scripts/test/*.sh host/usr/local/bin/*
 ```
 
-CI runs the same steps, plus actionlint, yamllint and gitleaks over the full history.
+CI runs the same steps, plus actionlint, yamllint, gitleaks over the full history, and the `doctor` workflow of deploy-actions (alint and zizmor).
 
 ## Usage
 
