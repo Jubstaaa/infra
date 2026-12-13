@@ -15,7 +15,7 @@ jobs:
     gate:
         permissions:
             contents: read
-        uses: Jubstaaa/deploy-actions/.github/workflows/doctor.yml@c14012b46f297750a3493f63f68fc74e04d516c9 # v8.1.0
+        uses: Jubstaaa/deploy-actions/.github/workflows/doctor.yml@c2d64fc49b639925efbf86e91a8be51d53125382 # v8.2.0
 
     test:
         name: test
