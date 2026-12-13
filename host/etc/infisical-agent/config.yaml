@@ -18,13 +18,6 @@ templates:
       execute:
         command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload acw 1001
         timeout: 900
-  - source-path: /etc/infisical-agent/templates/webgooh.tpl
-    destination-path: /opt/webgooh/.env
-    config:
-      polling-interval: 60s
-      execute:
-        command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload webgooh 1001
-        timeout: 900
   - source-path: /etc/infisical-agent/templates/statbox.tpl
     destination-path: /opt/statbox/.env
     config:

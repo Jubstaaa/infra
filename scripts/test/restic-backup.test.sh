@@ -42,8 +42,8 @@ chmod +x "$work/restic" "$work/sqlite3"
 setup_opt() {
     opt=$work/opt
     rm -rf "$opt" "$work/state"
-    mkdir -p "$opt/acw/data/payload-data" "$opt/webgooh/data" "$opt/standup-mr/data" "$opt/beszel/data" "$work/state"
-    for db in acw/data/payload-data/acw webgooh/data/webgooh standup-mr/data/standup beszel/data/data; do
+    mkdir -p "$opt/acw/data/payload-data" "$opt/standup-mr/data" "$opt/beszel/data" "$work/state"
+    for db in acw/data/payload-data/acw standup-mr/data/standup beszel/data/data; do
         echo data >"$opt/$db.db"
     done
     echo SECRET=x >"$opt/acw/.env"
@@ -79,7 +79,7 @@ grep -q -- "--exclude \*.db " "$work/calls.log" || { echo "FAIL excludes the liv
 expect "the restore test passes on that backup" 0 "$restore_test"
 
 setup_opt
-rm "$opt/webgooh/data/webgooh.db"
+rm "$opt/standup-mr/data/standup.db"
 expect "a missing database fails before any upload" 1 "$backup"
 grep -q 'restic backup' "$work/calls.log" && { echo "FAIL uploaded without the database"; failures=$((failures + 1)); }
 
