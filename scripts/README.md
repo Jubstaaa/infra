@@ -57,7 +57,7 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 
 | Timer | When (Istanbul) | What |
 | --- | --- | --- |
-| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, and `/opt` into the restic repository `s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3` (restic's own S3 backend on DigitalOcean Spaces), 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
+| `restic-backup` | daily 06:45 | SQLite snapshots of the databases listed in `host/etc/restic/databases`, and `/opt` into the restic repository `s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic` (restic's own S3 backend on DigitalOcean Spaces), 30 daily and 12 monthly snapshots kept, checked for the irreplaceable files after every run. Log: `/var/log/restic-backup.log` |
 | `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases and `acw/.env` restored into a scratch directory and verified |
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
@@ -80,13 +80,13 @@ Everything a restore needs is in Infisical `droplet-deploy` / `prod` / `/backups
 
 ```
 set -a; . /etc/restic/env; set +a
-restic -r s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3 restore latest --host webgooh --tag nightly --target <dir>
+restic -r s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic restore latest --host ilkerbalcilar --tag nightly --target <dir>
 ```
 
 On any other machine with Docker and the Infisical CLI (the droplet gone):
 
 ```
 infisical run --env prod --path /backups --projectId 6dfca7ee-531a-4c88-859b-51cc45a74b59 -- \
-    docker run --rm -e RESTIC_PASSWORD -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e RESTIC_REPOSITORY=s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3 \
-    -v "$PWD/restore:/restore" restic/restic:0.18.1 restore latest --host webgooh --tag nightly --target /restore
+    docker run --rm -e RESTIC_PASSWORD -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e RESTIC_REPOSITORY=s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic \
+    -v "$PWD/restore:/restore" restic/restic:0.18.1 restore latest --host ilkerbalcilar --tag nightly --target /restore
 ```

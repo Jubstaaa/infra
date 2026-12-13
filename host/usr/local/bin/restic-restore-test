@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-export RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-s3:https://fra1.digitaloceanspaces.com/webgooh-backups/restic-s3}
+export RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic}
 RESTIC=${RESTIC:-restic}
 SQLITE=${SQLITE:-sqlite3}
 OPT=${OPT:-/opt}
 STAGE=${STAGE:-/var/lib/restic-stage}
 DATABASES=${DATABASES:-/etc/restic/databases}
-HOST_TAG=webgooh
+HOST_TAG=ilkerbalcilar
 
 fail() {
     echo "FAILED: $*"
