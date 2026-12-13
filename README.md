@@ -23,7 +23,7 @@ CI runs the same steps, plus actionlint, yamllint and gitleaks over the full his
 
 ### Stack policy
 
-`scripts/check.sh` resolves every stack with `docker compose config` and checks each service: published ports bound to `127.0.0.1`; no `privileged`; no `network_mode: host`, `docker.sock` mount, `cap_add`, or `pid`/`ipc: host` unless listed in `scripts/policy-exceptions.txt`; images pinned by digest (`tag@sha256:...`) or a commit-SHA tag, never `latest`; `restart` and `mem_limit` set; no `.env`, `.pem` or `.key` committed. It also refuses a `host/root/.ssh/authorized_keys` without the owner key.
+`scripts/check.sh` resolves every stack with `docker compose config` and checks each service: published ports bound to `127.0.0.1`; no `privileged`; `security_opt` with `no-new-privileges:true`; no `network_mode: host`, `docker.sock` mount, `cap_add`, or `pid`/`ipc: host` unless listed in `scripts/policy-exceptions.txt`; images pinned by digest (`tag@sha256:...`) or a commit-SHA tag, never `latest`; `restart` and `mem_limit` set; no `.env`, `.pem` or `.key` committed. It also refuses a `host/root/.ssh/authorized_keys` without the owner key.
 
 A service that really needs one of the excepted features gets one line in `scripts/policy-exceptions.txt` (`network-host`, `docker-sock`, `cap-add`, `pid-host` or `ipc-host`, then `<stack>/<service>`), for example `docker-sock beszel/beszel-agent`; the pull request review is the approval.
 
