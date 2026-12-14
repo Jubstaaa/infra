@@ -1,0 +1,104 @@
+name: bishy-api-dev
+
+on:
+    schedule:
+        - cron: '*/10 * * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: bishy-api-dev
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        name: deploy
+        if: github.event_name == 'schedule' || github.actor == github.repository_owner
+        runs-on: ubuntu-24.04
+        environment: Production
+        timeout-minutes: 30
+        env:
+            API_IMAGE: ghcr.io/bishydevelopment/bishybackend
+            MOCK_IMAGE: ghcr.io/bishydevelopment/bishybackend-mock
+        steps:
+            - name: Check out main
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Resolve the develop images
+              id: images
+              env:
+                  GHCR_TOKEN: ${{ secrets.BISHY_GHCR_TOKEN }}
+              run: |
+                  set -euo pipefail
+                  if [[ -z "$GHCR_TOKEN" ]]; then
+                      echo "::warning::BISHY_GHCR_TOKEN is not set in the Production environment; nothing is deployed"
+                      echo "deploy=false" >>"$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  docker login ghcr.io -u jubstaaa --password-stdin <<<"$GHCR_TOKEN" >/dev/null
+                  version=$(docker buildx imagetools inspect "$API_IMAGE:develop" --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}')
+                  [[ "$version" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$API_IMAGE:develop has no commit revision label"; exit 1; }
+                  api=$(docker buildx imagetools inspect "$API_IMAGE:$version" --format '{{ .Manifest.Digest }}')
+                  mock=$(docker buildx imagetools inspect "$MOCK_IMAGE:$version" --format '{{ .Manifest.Digest }}')
+                  docker logout ghcr.io >/dev/null
+                  {
+                      echo "deploy=true"
+                      echo "version=$version"
+                      echo "api=$api"
+                      echo "mock=$mock"
+                  } >>"$GITHUB_OUTPUT"
+
+            - name: Pin the droplet host key
+              if: steps.images.outputs.deploy == 'true'
+              uses: Jubstaaa/deploy-actions/ssh@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              with:
+                  host: ${{ secrets.STACKS_DEPLOY_HOST }}
+                  user: deploy
+                  key: ${{ secrets.STACKS_DEPLOY_SSH_KEY }}
+                  known-hosts: ${{ secrets.STACKS_DEPLOY_KNOWN_HOSTS }}
+                  alias: droplet
+
+            - name: Deploy the provider mock
+              if: steps.images.outputs.deploy == 'true'
+              uses: Jubstaaa/deploy-actions/kamal@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              with:
+                  config-file: kamal/bishy-api-dev-mock.yml
+                  version: ${{ steps.images.outputs.version }}
+                  image: ${{ env.MOCK_IMAGE }}
+                  image-digest: ${{ steps.images.outputs.mock }}
+                  registry-password: ${{ secrets.BISHY_GHCR_TOKEN }}
+                  deploy-paths: .
+
+            - name: Deploy the API
+              if: steps.images.outputs.deploy == 'true'
+              uses: Jubstaaa/deploy-actions/kamal@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              with:
+                  config-file: kamal/bishy-api-dev.yml
+                  version: ${{ steps.images.outputs.version }}
+                  image: ${{ env.API_IMAGE }}
+                  image-digest: ${{ steps.images.outputs.api }}
+                  registry-password: ${{ secrets.BISHY_GHCR_TOKEN }}
+                  deploy-paths: .
+
+            - name: Check the public health endpoint
+              if: steps.images.outputs.deploy == 'true'
+              run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null https://test-api.bishy.com.tr/health/ready
+
+    alert:
+        name: alert
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        needs: deploy
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            issues: write
+        steps:
+            - uses: Jubstaaa/deploy-actions/deploy-alert@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              with:
+                  result: ${{ needs.deploy.result }}
+                  title: bishy-api dev deploy failed
+                  message: The dev API at https://test-api.bishy.com.tr may be on the previous release or down; check the run log.

@@ -170,6 +170,16 @@ configs:
                     regex         = "(.+)"
                     target_label  = "service"
                 }
+                rule {
+                    source_labels = ["__meta_docker_container_label_app"]
+                    regex         = "(.+)"
+                    target_label  = "app"
+                }
+                rule {
+                    source_labels = ["__meta_docker_container_label_env"]
+                    regex         = "(.+)"
+                    target_label  = "env"
+                }
             }
 
             loki.source.docker "containers" {

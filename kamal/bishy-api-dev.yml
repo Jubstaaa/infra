@@ -1,0 +1,68 @@
+service: bishy-api-dev
+image: bishydevelopment/bishybackend
+
+servers:
+    web:
+        hosts:
+            - droplet
+        cmd: >-
+            sh -c 'set -a && . /run/secrets/app.env && set +a &&
+            ./migrations/efbundle-bishy --connection "$ConnectionStrings__DefaultPostgreSqlDatabaseConnection" &&
+            ./migrations/efbundle-log --connection "$ConnectionStrings__LogPostgreSqlDatabaseConnection" &&
+            exec dotnet WebApi.dll'
+        options:
+            memory: 320m
+            cap-drop: ALL
+            security-opt: no-new-privileges:true
+            pids-limit: 256
+
+labels:
+    app: bishy-api
+    env: dev
+
+volumes:
+    - /opt/bishy-api-dev/.env:/run/secrets/app.env:ro
+
+proxy:
+    host: test-api.bishy.com.tr
+    app_port: 8080
+    ssl: false
+    forward_headers: true
+    healthcheck:
+        path: /health/ready
+        interval: 3
+        timeout: 5
+    run:
+        bind_ips:
+            - 127.0.0.1
+        http_port: 3100
+        https_port: 3143
+        options:
+            memory: 64m
+
+registry:
+    server: ghcr.io
+    username: jubstaaa
+    password:
+        - KAMAL_REGISTRY_PASSWORD
+
+builder:
+    arch: amd64
+
+ssh:
+    user: deploy
+    config: true
+
+env:
+    clear:
+        ASPNETCORE_ENVIRONMENT: Dev
+        ASPNETCORE_URLS: http://+:8080
+        DOTNET_gcServer: '0'
+        DOTNET_GCHeapHardLimitPercent: '0x46'
+        TZ: Europe/Istanbul
+
+retain_containers: 2
+deploy_timeout: 600
+drain_timeout: 10
+
+hooks_path: <%= ENV.fetch("KAMAL_HOOKS_PATH", ".kamal/hooks") %>

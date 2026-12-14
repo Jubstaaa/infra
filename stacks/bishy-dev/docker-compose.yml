@@ -1,0 +1,109 @@
+services:
+    postgres:
+        image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+        container_name: bishy-dev-postgres
+        restart: unless-stopped
+        mem_limit: 192m
+        shm_size: 64m
+        security_opt: ['no-new-privileges:true']
+        command:
+            - postgres
+            - -c
+            - shared_buffers=32MB
+            - -c
+            - effective_cache_size=96MB
+            - -c
+            - work_mem=2MB
+            - -c
+            - maintenance_work_mem=16MB
+            - -c
+            - max_connections=40
+            - -c
+            - wal_buffers=1MB
+            - -c
+            - max_wal_size=256MB
+            - -c
+            - huge_pages=off
+            - -c
+            - jit=off
+        environment:
+            POSTGRES_DB: bishy
+            POSTGRES_USER: bishy
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from .env}
+        configs:
+            - source: schemas
+              target: /docker-entrypoint-initdb.d/10-schemas.sql
+        volumes:
+            - postgres:/var/lib/postgresql/data
+        networks: [kamal]
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U bishy -d bishy']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+
+    valkey:
+        image: valkey/valkey:8.1.13-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+        container_name: bishy-dev-valkey
+        restart: unless-stopped
+        mem_limit: 48m
+        security_opt: ['no-new-privileges:true']
+        command:
+            - sh
+            - -c
+            - exec valkey-server --requirepass "$$VALKEY_PASSWORD" --maxmemory 32mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+        environment:
+            VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD is missing from .env}
+            REDISCLI_AUTH: ${VALKEY_PASSWORD}
+        networks: [kamal]
+        healthcheck:
+            test: ['CMD-SHELL', 'valkey-cli ping | grep -q PONG']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 10s
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+
+    cloudflared:
+        image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+        container_name: bishy-dev-cloudflared
+        restart: unless-stopped
+        mem_limit: 64m
+        security_opt: ['no-new-privileges:true']
+        command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
+        environment:
+            TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN is missing from .env}
+        networks: [kamal]
+        healthcheck:
+            test: ['CMD', 'cloudflared', 'tunnel', '--metrics', '127.0.0.1:20241', 'ready']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 20s
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+
+configs:
+    schemas:
+        content: |
+            CREATE SCHEMA IF NOT EXISTS logs AUTHORIZATION bishy;
+
+volumes:
+    postgres:
+
+networks:
+    kamal:
+        external: true
