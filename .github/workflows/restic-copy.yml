@@ -1,0 +1,38 @@
+name: restic copy
+
+on:
+    schedule:
+        - cron: '0 13 * * 0'
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: restic-copy
+    cancel-in-progress: false
+
+jobs:
+    copy:
+        name: copy
+        if: github.event_name == 'schedule' || github.actor == github.repository_owner
+        runs-on: ubuntu-24.04
+        environment: Backups
+        timeout-minutes: 120
+        container:
+            image: restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+        env:
+            RESTIC_FROM_REPOSITORY: s3:https://fra1.digitaloceanspaces.com/ilkerbalcilar-backups/restic
+            RESTIC_FROM_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+            RESTIC_REPOSITORY: s3:https://ams3.digitaloceanspaces.com/ilkerbalcilar-backups-copy/restic
+            RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+            AWS_ACCESS_KEY_ID: ${{ secrets.RESTIC_COPY_ACCESS_KEY_ID }}
+            AWS_SECRET_ACCESS_KEY: ${{ secrets.RESTIC_COPY_SECRET_ACCESS_KEY }}
+        steps:
+            - name: Create the copy repository with the source chunker parameters
+              run: restic cat config > /dev/null 2>&1 || restic init --copy-chunker-params
+            - name: Copy new snapshots
+              run: restic copy --retry-lock 30m --host ilkerbalcilar --tag nightly
+            - name: Forget old snapshots in the copy and prune unused data
+              run: restic forget --retry-lock 30m --host ilkerbalcilar --tag nightly --group-by host,tags --keep-daily 30 --keep-monthly 12 --prune
+            - name: Check the copy
+              run: restic check --retry-lock 30m
