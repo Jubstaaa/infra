@@ -75,7 +75,7 @@ As root on the host (`sudo -i` as `ilker`), for one stack: edit `/opt/<stack>/do
 | `STACKS_DEPLOY_SSH_KEY` | `Production` environment secret | Private key of `gh-actions-infra-deploy`; the public half is in `host/home/deploy/.ssh/authorized_keys`. To rotate: add the new line, update the secret, deploy, remove the old line. |
 | per-stack keys | Infisical, rendered to `/opt/<stack>/.env` | Listed in each stack's `.env.example`. |
 | `RESTIC_PASSWORD`, `RESTIC_PRUNE_ACCESS_KEY_ID`, `RESTIC_PRUNE_SECRET_ACCESS_KEY` | `Backups` environment secrets, restricted to `main` | The restic repository password and the prune job's own limited Spaces key (Read/Write/Delete on `ilkerbalcilar-backups`), used only by the `restic prune` workflow. |
-| `RESTIC_COPY_ACCESS_KEY_ID`, `RESTIC_COPY_SECRET_ACCESS_KEY` | `Backups` environment secrets, restricted to `main` | The `restic copy` workflow's limited Spaces key: Read on `ilkerbalcilar-backups`, Read/Write/Delete on `ilkerbalcilar-backups-copy` (ams3, versioned, noncurrent versions expire after 30 days). |
+| `RESTIC_COPY_ACCESS_KEY_ID`, `RESTIC_COPY_SECRET_ACCESS_KEY` | `Backups` environment secrets, restricted to `main` | The `restic copy` workflow's limited Spaces key: Read/Write/Delete on both `ilkerbalcilar-backups` (restic writes lock files even to read) and `ilkerbalcilar-backups-copy` (ams3, versioned, noncurrent versions expire after 30 days). |
 | `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `NOTIFY_EMAIL` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/host-jobs.env` by `jobs.tpl` | Brevo SMTP login, sender and recipient of the failed-job mail. Used only on the host. |
 
 ## Security
