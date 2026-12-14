@@ -12,7 +12,7 @@ servers:
             exec dotnet WebApi.dll'
         options:
             entrypoint: /bin/sh
-            memory: 320m
+            memory: 384m
             cap-drop: ALL
             security-opt: no-new-privileges:true
             pids-limit: 256
@@ -62,7 +62,6 @@ env:
         DOTNET_gcConcurrent: '0'
         DOTNET_GCConserveMemory: '7'
         DOTNET_GCHeapHardLimitPercent: '0x46'
-        DOTNET_EnableWriteXorExecute: '0'
         TZ: Europe/Istanbul
 
 retain_containers: 2
