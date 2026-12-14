@@ -7,7 +7,7 @@ servers:
             - droplet
         proxy: false
         options:
-            memory: 128m
+            memory: 160m
             cap-drop: ALL
             security-opt: no-new-privileges:true
             pids-limit: 128
