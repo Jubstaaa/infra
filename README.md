@@ -23,7 +23,7 @@ CI runs the same steps, plus actionlint, yamllint, gitleaks over the full histor
 
 ### Stack policy
 
-`scripts/check.sh` resolves every stack with `docker compose config` and checks each service: published ports bound to `127.0.0.1`; no `privileged`; `security_opt` with `no-new-privileges:true`; no `network_mode: host`, `docker.sock` mount, `cap_add`, or `pid`/`ipc: host` unless listed in `scripts/policy-exceptions.txt`; images pinned by digest (`tag@sha256:...`) or a commit-SHA tag, never `latest`; `restart` and `mem_limit` set; no `.env`, `.pem` or `.key` committed. It also refuses a `host/root/.ssh/authorized_keys` without the owner key.
+`scripts/check.sh` resolves every stack with `docker compose config` and checks each service: published ports bound to `127.0.0.1`; no `privileged`; `security_opt` with `no-new-privileges:true`; no `network_mode: host`, `docker.sock` mount, `cap_add`, or `pid`/`ipc: host` unless listed in `scripts/policy-exceptions.txt`; images pinned by digest (`tag@sha256:...`) or a commit-SHA tag, never `latest`; `restart` and `mem_limit` set; no `.env`, `.pem` or `.key` committed. It also refuses a `host/home/ilker/.ssh/authorized_keys` without the owner key.
 
 A service that really needs one of the excepted features gets one line in `scripts/policy-exceptions.txt` (`network-host`, `docker-sock`, `cap-add`, `pid-host` or `ipc-host`, then `<stack>/<service>`), for example `docker-sock alloy/alloy`; the pull request review is the approval.
 
@@ -31,7 +31,7 @@ A service that really needs one of the excepted features gets one line in `scrip
 
 1. Create `stacks/<name>/docker-compose.yml` and `stacks/<name>/.env.example`. The example lists the keys of the host-only `.env` with placeholder values. Published ports bind to `127.0.0.1`, every service has a pinned tag, `restart` and `mem_limit`.
 2. Run the gate locally: `scripts/check.sh`.
-3. On the host, as root: `install -d -o root -g deploy -m 0750 /opt/<name>`, then `install -o deploy -g deploy -m 0644 /dev/null /opt/<name>/docker-compose.yml`. Add a template and an `infisical-agent` entry calling `env-reload <name>` in `host/`, and let the agent render `/opt/<name>/.env`.
+3. On the host, as root (`sudo -i` as `ilker`): `install -d -o root -g deploy -m 0750 /opt/<name>`, then `install -o deploy -g deploy -m 0644 /dev/null /opt/<name>/docker-compose.yml`. Add a template and an `infisical-agent` entry calling `env-reload <name>` in `host/`, and let the agent render `/opt/<name>/.env`.
 4. Open a pull request. After the merge the deploy installs and starts it.
 
 ### Stacks
@@ -64,7 +64,7 @@ Revert the pull request. The merge of the revert deploys the previous compose fi
 
 ### Emergency (GitHub or the deploy path is down)
 
-As root on the host, for one stack: edit `/opt/<stack>/docker-compose.yml`, then `docker compose --project-directory /opt/<stack> up -d --wait`. Then bring `main` to the same state through a pull request; the next deploy overwrites the file with the one from `main`.
+As root on the host (`sudo -i` as `ilker`), for one stack: edit `/opt/<stack>/docker-compose.yml`, then `docker compose --project-directory /opt/<stack> up -d --wait`. Then bring `main` to the same state through a pull request; the next deploy overwrites the file with the one from `main`.
 
 ### Secrets and settings
 
