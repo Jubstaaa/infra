@@ -18,5 +18,5 @@ for dir in stacks/*/; do
     echo "::endgroup::"
 done
 
-grep -qE '^ssh-ed25519 [A-Za-z0-9+/=]+ owner$' host/root/.ssh/authorized_keys ||
-    { echo "::error::host/root/.ssh/authorized_keys has no owner key"; exit 1; }
+grep -qE '^ssh-ed25519 [A-Za-z0-9+/=]+ owner$' host/home/ilker/.ssh/authorized_keys ||
+    { echo "::error::host/home/ilker/.ssh/authorized_keys has no owner key"; exit 1; }

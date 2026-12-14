@@ -1,6 +1,6 @@
 # Host scripts
 
-The host layout, the host's own configuration in `host/` and the scheduled jobs. Commands below run as root on the host from a checkout of the repository root. How a push deploys is in the [root README](../README.md#deployment).
+The host layout, the host's own configuration in `host/` and the scheduled jobs. Commands below run as root on the host (`ssh ilker@host`, then `sudo -i`; root cannot log in over SSH) from a checkout of the repository root. How a push deploys is in the [root README](../README.md#deployment).
 
 ## Host layout
 
