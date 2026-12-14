@@ -59,7 +59,10 @@ env:
         ASPNETCORE_ENVIRONMENT: Dev
         ASPNETCORE_URLS: http://+:8080
         DOTNET_gcServer: '0'
+        DOTNET_gcConcurrent: '0'
+        DOTNET_GCConserveMemory: '7'
         DOTNET_GCHeapHardLimitPercent: '0x46'
+        DOTNET_EnableWriteXorExecute: '0'
         TZ: Europe/Istanbul
 
 retain_containers: 2
