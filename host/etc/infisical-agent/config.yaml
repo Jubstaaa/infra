@@ -64,6 +64,13 @@ templates:
       execute:
         command: /usr/bin/chmod 600 /etc/host-jobs.env
         timeout: 30
+  - source-path: /etc/infisical-agent/templates/bishy-dev-watch.tpl
+    destination-path: /etc/bishy-dev-watch.env
+    config:
+      polling-interval: 60s
+      execute:
+        command: /usr/bin/chmod 600 /etc/bishy-dev-watch.env
+        timeout: 30
   - source-path: /etc/infisical-agent/templates/alloy.tpl
     destination-path: /opt/alloy/.env
     config:

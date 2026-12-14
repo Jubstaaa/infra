@@ -61,6 +61,9 @@ jobs:
             - name: Test the failure mail
               run: scripts/test/notify-failure.test.sh
 
+            - name: Test the bishy-api-dev deploy trigger
+              run: scripts/test/bishy-dev-watch.test.sh
+
             - name: Install bats
               uses: bats-core/bats-action@3566550e0f594451ac0f58fcbfdeca93aa29a45e # 4.1.0
               with:

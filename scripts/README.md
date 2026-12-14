@@ -67,8 +67,11 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 | `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases and `acw/.env` restored into a scratch directory and verified |
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
+| `bishy-dev-watch` | every 5 minutes | as `deploy` (whose Kamal login reads `ghcr.io`), compares the commit label of `ghcr.io/bishydevelopment/bishybackend:develop` with the running `bishy-api-dev` container and, when they differ, dispatches the `bishy-api-dev` workflow with `GH_DISPATCH_TOKEN` once per commit (the last one is in `/var/lib/bishy-dev-watch/dispatched`). Without the token it logs a line and does nothing |
 
-The retention runs off the host: the `restic prune` workflow (`.github/workflows/restic-prune.yml`) runs `restic forget --prune` every Sunday at 14:00 Istanbul, keeping 30 daily and 12 monthly snapshots, with its own Spaces key from the `Backups` environment. The host key never has to forget or prune. Two hours later the `restic copy` workflow (`.github/workflows/restic-copy.yml`) copies the new snapshots into a second repository, `s3:https://ams3.digitaloceanspaces.com/ilkerbalcilar-backups-copy/restic`, in another region, applies the same retention there and runs `restic check`. Its key also needs write access to the first bucket, because restic writes a lock file even to read; the host key cannot reach the copy. The copy bucket keeps object versions, and a lifecycle rule drops replaced or deleted versions after 30 days, so even a deletion through the copy key can be undone for 30 days.
+GitHub runs this account's scheduled workflows hours late and drops most frequent ones, so nothing that must run on time is a workflow `schedule`.
+
+The retention runs off the host: the `restic prune` workflow (`.github/workflows/restic-prune.yml`) runs `restic forget --prune` on its Sunday 14:00 Istanbul schedule, which GitHub may start many hours late, keeping 30 daily and 12 monthly snapshots, with its own Spaces key from the `Backups` environment. The host key never has to forget or prune. The `restic copy` workflow (`.github/workflows/restic-copy.yml`), scheduled two hours later, copies the new snapshots into a second repository, `s3:https://ams3.digitaloceanspaces.com/ilkerbalcilar-backups-copy/restic`, in another region, applies the same retention there and runs `restic check`. GitHub delays the two schedules independently, so a copy can start before that week's prune; it applies the retention to the copy itself, so the order changes nothing that matters. Its key also needs write access to the first bucket, because restic writes a lock file even to read; the host key cannot reach the copy. The copy bucket keeps object versions, and a lifecycle rule drops replaced or deleted versions after 30 days, so even a deletion through the copy key can be undone for 30 days.
 
 Every job service has `OnFailure=notify-failure@%n.service`, which mails the unit's status and last 60 log lines to `NOTIFY_EMAIL` through Brevo SMTP with curl. The SMTP login, the sender and the recipient come from `/etc/host-jobs.env`, rendered by infisical-agent (`jobs.tpl`). A timer that never fires sends nothing: `systemctl list-timers` shows the last and next runs.
 
@@ -76,10 +79,10 @@ Install or update, as root from a checkout of `main`:
 
 ```
 install -D -m 0644 host/etc/restic/databases /etc/restic/databases
-install -m 0755 host/usr/local/bin/{restic-backup,restic-restore-test,image-prune,host-drift,notify-failure} /usr/local/bin/
+install -m 0755 host/usr/local/bin/{restic-backup,restic-restore-test,image-prune,host-drift,notify-failure,bishy-dev-watch} /usr/local/bin/
 install -m 0644 host/etc/systemd/system/*.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer
+systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer bishy-dev-watch.timer
 ```
 
 After a successful run, `restic-backup` and `restic-restore-test` write `restic_job_last_success_timestamp_seconds{unit="<job>"}` to `/var/lib/node_exporter/textfile_collector/<job>.prom`; Alloy sends it to Grafana Cloud, where the alerts "Restic backup stale" (older than 26 hours, or missing) and "Restic restore test stale" (older than 32 days) mail the owner, so a job that stops running is noticed, not only one that fails.

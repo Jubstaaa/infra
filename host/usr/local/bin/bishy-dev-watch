@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+DOCKER=${DOCKER:-docker}
+CURL=${CURL:-curl}
+STATE=${STATE:-/var/lib/bishy-dev-watch/dispatched}
+IMAGE=${IMAGE:-ghcr.io/bishydevelopment/bishybackend}
+DISPATCH_URL=${DISPATCH_URL:-https://api.github.com/repos/Jubstaaa/infra/actions/workflows/bishy-api-dev.yml/dispatches}
+
+if [[ -z ${GH_DISPATCH_TOKEN:-} ]]; then
+    echo "GH_DISPATCH_TOKEN is not set; nothing is dispatched"
+    exit 0
+fi
+
+want=$("$DOCKER" buildx imagetools inspect "$IMAGE:develop" --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}')
+[[ $want =~ ^[0-9a-f]{40}$ ]] || { echo "$IMAGE:develop has no commit revision label" >&2; exit 1; }
+
+running=$("$DOCKER" ps --filter label=service=bishy-api-dev --filter label=role=web \
+    --format '{{.Label "org.opencontainers.image.revision"}}' | head -n 1)
+
+if [[ $want == "$running" ]]; then
+    echo "bishy-api-dev runs $want"
+    exit 0
+fi
+
+if [[ -f $STATE && $(<"$STATE") == "$want" ]]; then
+    echo "$want was already dispatched; bishy-api-dev runs ${running:-nothing}"
+    exit 0
+fi
+
+"$CURL" -fsS -o /dev/null -X POST \
+    -H "Authorization: Bearer $GH_DISPATCH_TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    --data '{"ref":"main"}' \
+    "$DISPATCH_URL"
+printf '%s\n' "$want" >"$STATE"
+echo "dispatched bishy-api-dev for $want; bishy-api-dev runs ${running:-nothing}"
