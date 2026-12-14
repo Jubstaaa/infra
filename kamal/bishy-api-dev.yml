@@ -6,11 +6,12 @@ servers:
         hosts:
             - droplet
         cmd: >-
-            sh -c 'set -a && . /run/secrets/app.env && set +a &&
+            -c 'set -a && . /run/secrets/app.env && set +a &&
             ./migrations/efbundle-bishy --connection "$ConnectionStrings__DefaultPostgreSqlDatabaseConnection" &&
             ./migrations/efbundle-log --connection "$ConnectionStrings__LogPostgreSqlDatabaseConnection" &&
             exec dotnet WebApi.dll'
         options:
+            entrypoint: /bin/sh
             memory: 320m
             cap-drop: ALL
             security-opt: no-new-privileges:true
