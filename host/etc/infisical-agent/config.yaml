@@ -29,6 +29,20 @@ templates:
       execute:
         command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload standup-mr 1000
         timeout: 900
+  - source-path: /etc/infisical-agent/templates/bishy-dev.tpl
+    destination-path: /opt/bishy-dev/.env
+    config:
+      polling-interval: 60s
+      execute:
+        command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload bishy-dev
+        timeout: 900
+  - source-path: /etc/infisical-agent/templates/bishy-api-dev.tpl
+    destination-path: /opt/bishy-api-dev/.env
+    config:
+      polling-interval: 60s
+      execute:
+        command: /usr/bin/flock --wait 600 /run/lock/kamal-deploy.lock /usr/local/bin/env-reload bishy-api-dev 0
+        timeout: 900
   - source-path: /etc/infisical-agent/templates/cloudflared.tpl
     destination-path: /opt/cloudflared/.env
     config:

@@ -1,0 +1,37 @@
+service: bishy-api-dev-mock
+image: bishydevelopment/bishybackend-mock
+
+servers:
+    web:
+        hosts:
+            - droplet
+        proxy: false
+        options:
+            memory: 128m
+            cap-drop: ALL
+            security-opt: no-new-privileges:true
+            pids-limit: 128
+            network-alias: bishy-api-dev-mock
+
+labels:
+    app: bishy-api-mock
+    env: dev
+
+registry:
+    server: ghcr.io
+    username: jubstaaa
+    password:
+        - KAMAL_REGISTRY_PASSWORD
+
+builder:
+    arch: amd64
+
+ssh:
+    user: deploy
+    config: true
+
+retain_containers: 2
+deploy_timeout: 120
+drain_timeout: 5
+
+hooks_path: <%= ENV.fetch("KAMAL_HOOKS_PATH", ".kamal/hooks") %>
