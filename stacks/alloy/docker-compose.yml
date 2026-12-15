@@ -125,6 +125,11 @@ configs:
                 }
                 rule {
                     source_labels = ["name"]
+                    regex         = "bishy.*"
+                    action        = "drop"
+                }
+                rule {
+                    source_labels = ["name"]
                     target_label  = "service"
                 }
                 rule {
@@ -155,6 +160,11 @@ configs:
             discovery.relabel "containers" {
                 targets = discovery.docker.containers.targets
 
+                rule {
+                    source_labels = ["__meta_docker_container_name"]
+                    regex         = "/bishy.*"
+                    action        = "drop"
+                }
                 rule {
                     source_labels = ["__meta_docker_container_name"]
                     regex         = "/(.*)"
