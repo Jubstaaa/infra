@@ -31,7 +31,7 @@ jobs:
                   persist-credentials: false
 
             - name: Pin the droplet host key
-              uses: Jubstaaa/deploy-actions/ssh@a45ec983421971cba000a62cf962ff59fa11caf2 # v8.6.1
+              uses: Jubstaaa/deploy-actions/ssh@fe1ed152bbb10a821660c7b27ac2a1cd1f82af34 # v8.7.1
               with:
                   host: ${{ secrets.STACKS_DEPLOY_HOST }}
                   user: deploy
@@ -62,7 +62,7 @@ jobs:
                   echo "changed=${changed[*]}" >>"$GITHUB_OUTPUT"
 
             - name: Install and start every stack under the host deploy lock
-              uses: Jubstaaa/deploy-actions/host-lock@a45ec983421971cba000a62cf962ff59fa11caf2 # v8.6.1
+              uses: Jubstaaa/deploy-actions/host-lock@fe1ed152bbb10a821660c7b27ac2a1cd1f82af34 # v8.7.1
               with:
                   run: |
                       set -e

@@ -54,7 +54,7 @@ jobs:
 
             - name: Pin the droplet host key
               if: steps.images.outputs.deploy == 'true'
-              uses: Jubstaaa/deploy-actions/ssh@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              uses: Jubstaaa/deploy-actions/ssh@fe1ed152bbb10a821660c7b27ac2a1cd1f82af34 # v8.7.1
               with:
                   host: ${{ secrets.STACKS_DEPLOY_HOST }}
                   user: deploy
@@ -64,7 +64,7 @@ jobs:
 
             - name: Deploy the provider mock
               if: steps.images.outputs.deploy == 'true'
-              uses: Jubstaaa/deploy-actions/kamal@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              uses: Jubstaaa/deploy-actions/kamal@fe1ed152bbb10a821660c7b27ac2a1cd1f82af34 # v8.7.1
               with:
                   config-file: kamal/bishy-api-dev-mock.yml
                   version: ${{ steps.images.outputs.version }}
@@ -75,7 +75,7 @@ jobs:
 
             - name: Deploy the API
               if: steps.images.outputs.deploy == 'true'
-              uses: Jubstaaa/deploy-actions/kamal@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+              uses: Jubstaaa/deploy-actions/kamal@fe1ed152bbb10a821660c7b27ac2a1cd1f82af34 # v8.7.1
               with:
                   config-file: kamal/bishy-api-dev.yml
                   version: ${{ steps.images.outputs.version }}
@@ -97,7 +97,7 @@ jobs:
         permissions:
             issues: write
         steps:
-            - uses: Jubstaaa/deploy-actions/deploy-alert@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+            - uses: Jubstaaa/deploy-actions/deploy-alert@fe1ed152bbb10a821660c7b27ac2a1cd1f82af34 # v8.7.1
               with:
                   result: ${{ needs.deploy.result }}
                   title: bishy-api dev deploy failed
