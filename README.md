@@ -14,6 +14,7 @@ scripts/test/image-prune.test.sh       # the image prune job against a fake dock
 scripts/test/restic-backup.test.sh     # the backup and restore test against a fake restic
 scripts/test/notify-failure.test.sh    # the failure mail against a fake curl
 scripts/test/bishy-dev-watch.test.sh   # the bishy-api-dev deploy trigger against a fake docker and curl
+scripts/test/brief-weekly.test.sh      # the weekly brief trigger against a fake curl
 sudo bats scripts/test                 # env-reload and app-snapshot (need root, bats and sqlite3)
 shellcheck -x scripts/*.sh scripts/test/*.sh host/usr/local/bin/*
 ```
@@ -81,7 +82,7 @@ As root on the host (`sudo -i` as `ilker`), for one stack: edit `/opt/<stack>/do
 | per-stack keys | Infisical, rendered to `/opt/<stack>/.env` | Listed in each stack's `.env.example`. |
 | `RESTIC_PASSWORD`, `RESTIC_PRUNE_ACCESS_KEY_ID`, `RESTIC_PRUNE_SECRET_ACCESS_KEY` | `Backups` environment secrets, restricted to `main` | The restic repository password and the prune job's own limited Spaces key (Read/Write/Delete on `ilkerbalcilar-backups`), used only by the `restic prune` workflow. |
 | `RESTIC_COPY_ACCESS_KEY_ID`, `RESTIC_COPY_SECRET_ACCESS_KEY` | `Backups` environment secrets, restricted to `main` | The `restic copy` workflow's limited Spaces key: Read/Write/Delete on both `ilkerbalcilar-backups` (restic writes lock files even to read) and `ilkerbalcilar-backups-copy` (ams3, versioned, noncurrent versions expire after 30 days). |
-| `GH_DISPATCH_TOKEN` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/bishy-dev-watch.env` by `bishy-dev-watch.tpl` | Fine-grained token of `jubstaaa` for `Jubstaaa/infra` only, with Actions read and write: lets `bishy-dev-watch` dispatch the `bishy-api-dev` workflow. Without it the timer logs a line and does nothing. |
+| `GH_DISPATCH_TOKEN` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/bishy-dev-watch.env` by `bishy-dev-watch.tpl` | Fine-grained token of `jubstaaa` for `Jubstaaa/infra` and `Jubstaaa/brief`, with Actions read and write: lets `bishy-dev-watch` dispatch the `bishy-api-dev` workflow and `brief-weekly` dispatch `weekly.yml` of `Jubstaaa/brief`; both units read the same file. Expires 2027-12-14: create a new one before that date and replace the value. Without it `bishy-dev-watch` logs a line and does nothing, and `brief-weekly` fails and mails; with an expired one every dispatch fails and mails. |
 | `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `NOTIFY_EMAIL` | Infisical `droplet-deploy` / `prod` / `/jobs`, rendered to `/etc/host-jobs.env` by `jobs.tpl` | Brevo SMTP login, sender and recipient of the failed-job mail. Used only on the host. |
 
 ## Security
