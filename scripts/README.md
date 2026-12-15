@@ -67,14 +67,14 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 | `restic-restore-test` | 1st of the month 07:15 | `restic check` reading a tenth of the data, then the latest databases and `acw/.env` restored into a scratch directory and verified |
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
-| `bishy-dev-watch` | every 5 minutes | as `deploy` (whose Kamal login reads `ghcr.io`), compares the commit label of `ghcr.io/bishydevelopment/bishybackend:develop` with the running `bishy-api-dev` container and, when they differ, dispatches the `bishy-api-dev` workflow with `GH_DISPATCH_TOKEN` once per commit (the last one is in `/var/lib/bishy-dev-watch/dispatched`). Without the token it logs a line and does nothing |
+| `bishy-dev-watch` | every 5 minutes | as `deploy`, compares the commit label of `ghcr.io/bishydevelopment/bishybackend:develop` with the running `bishy-api-dev` container and, when they differ, dispatches the `bishy-api-dev` workflow with `GH_DISPATCH_TOKEN` once per commit (the last one is in `/var/lib/bishy-dev-watch/dispatched`). It reads `ghcr.io` with its own login in `/var/lib/bishy-dev-watch/docker` (`DOCKER_CONFIG`), which every run of that workflow refreshes; the login in `/home/deploy/.docker` belongs to whichever app deployed last. On a new host, start the workflow once by hand after the first tick has created the directory. Without `GH_DISPATCH_TOKEN` it logs a line and does nothing |
 | `brief-weekly` | Tuesdays 09:17 | dispatches `weekly.yml` of `Jubstaaa/brief` with `GH_DISPATCH_TOKEN`; the digest window ends at Tuesday 09:00. Without the token, or when GitHub refuses the dispatch, it fails and mails; once that is fixed, `systemctl start brief-weekly.service` starts the missed week |
 
 GitHub runs this account's scheduled workflows hours late and drops most frequent ones, so nothing that must run on time is a workflow `schedule`.
 
 The retention runs off the host: the `restic prune` workflow (`.github/workflows/restic-prune.yml`) runs `restic forget --prune` on its Sunday 14:00 Istanbul schedule, which GitHub may start many hours late, keeping 30 daily and 12 monthly snapshots, with its own Spaces key from the `Backups` environment. The host key never has to forget or prune. The `restic copy` workflow (`.github/workflows/restic-copy.yml`), scheduled two hours later, copies the new snapshots into a second repository, `s3:https://ams3.digitaloceanspaces.com/ilkerbalcilar-backups-copy/restic`, in another region, applies the same retention there and runs `restic check`. GitHub delays the two schedules independently, so a copy can start before that week's prune; it applies the retention to the copy itself, so the order changes nothing that matters. Its key also needs write access to the first bucket, because restic writes a lock file even to read; the host key cannot reach the copy. The copy bucket keeps object versions, and a lifecycle rule drops replaced or deleted versions after 30 days, so even a deletion through the copy key can be undone for 30 days.
 
-Every job service has `OnFailure=notify-failure@%n.service`, which mails the unit's status and last 60 log lines to `NOTIFY_EMAIL` through Brevo SMTP with curl. The SMTP login, the sender and the recipient come from `/etc/host-jobs.env`, rendered by infisical-agent (`jobs.tpl`). A timer that never fires sends nothing: `systemctl list-timers` shows the last and next runs.
+Every job service has `OnFailure=notify-failure@%n.service`, which mails the unit's status and last 60 log lines to `NOTIFY_EMAIL` through Brevo SMTP with curl. The SMTP login, the sender and the recipient come from `/etc/host-jobs.env`, rendered by infisical-agent (`jobs.tpl`). `bishy-dev-watch` mails at most once in 6 hours (`notify-failure@bishy-dev-watch.service.service.d/limit.conf`), because it runs every 5 minutes. A timer that never fires sends nothing: `systemctl list-timers` shows the last and next runs.
 
 Install or update, as root from a checkout of `main`:
 
@@ -82,6 +82,7 @@ Install or update, as root from a checkout of `main`:
 install -D -m 0644 host/etc/restic/databases /etc/restic/databases
 install -m 0755 host/usr/local/bin/{restic-backup,restic-restore-test,image-prune,host-drift,notify-failure,bishy-dev-watch,brief-weekly} /usr/local/bin/
 install -m 0644 host/etc/systemd/system/*.{service,timer} /etc/systemd/system/
+install -D -m 0644 {host,}/etc/systemd/system/notify-failure@bishy-dev-watch.service.service.d/limit.conf
 systemctl daemon-reload
 systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer bishy-dev-watch.timer brief-weekly.timer
 ```
