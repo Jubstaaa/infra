@@ -68,6 +68,7 @@ systemd timers on the host run the host's jobs. Each unit and script is in `host
 | `image-prune` | Sundays 05:40 | dangling layers and third-party images no container uses. The apps' images stay with Kamal, which keeps the rollback image; `docker image prune -a` would remove it |
 | `host-drift` | daily 07:30 | the check above |
 | `bishy-dev-watch` | every 5 minutes | as `deploy` (whose Kamal login reads `ghcr.io`), compares the commit label of `ghcr.io/bishydevelopment/bishybackend:develop` with the running `bishy-api-dev` container and, when they differ, dispatches the `bishy-api-dev` workflow with `GH_DISPATCH_TOKEN` once per commit (the last one is in `/var/lib/bishy-dev-watch/dispatched`). Without the token it logs a line and does nothing |
+| `brief-weekly` | Tuesdays 09:17 | dispatches `weekly.yml` of `Jubstaaa/brief` with `GH_DISPATCH_TOKEN`; the digest window ends at Tuesday 09:00. Without the token, or when GitHub refuses the dispatch, it fails and mails; once that is fixed, `systemctl start brief-weekly.service` starts the missed week |
 
 GitHub runs this account's scheduled workflows hours late and drops most frequent ones, so nothing that must run on time is a workflow `schedule`.
 
@@ -79,10 +80,10 @@ Install or update, as root from a checkout of `main`:
 
 ```
 install -D -m 0644 host/etc/restic/databases /etc/restic/databases
-install -m 0755 host/usr/local/bin/{restic-backup,restic-restore-test,image-prune,host-drift,notify-failure,bishy-dev-watch} /usr/local/bin/
+install -m 0755 host/usr/local/bin/{restic-backup,restic-restore-test,image-prune,host-drift,notify-failure,bishy-dev-watch,brief-weekly} /usr/local/bin/
 install -m 0644 host/etc/systemd/system/*.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer bishy-dev-watch.timer
+systemctl enable --now restic-backup.timer restic-restore-test.timer image-prune.timer host-drift.timer bishy-dev-watch.timer brief-weekly.timer
 ```
 
 After a successful run, `restic-backup` and `restic-restore-test` write `restic_job_last_success_timestamp_seconds{unit="<job>"}` to `/var/lib/node_exporter/textfile_collector/<job>.prom`; Alloy sends it to Grafana Cloud, where the alerts "Restic backup stale" (older than 26 hours, or missing) and "Restic restore test stale" (older than 32 days) mail the owner, so a job that stops running is noticed, not only one that fails.

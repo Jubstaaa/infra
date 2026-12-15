@@ -1,0 +1,9 @@
+[Unit]
+Description=Run brief-weekly on schedule
+
+[Timer]
+OnCalendar=Tue *-*-* 09:17:00 Europe/Istanbul
+Persistent=true
+
+[Install]
+WantedBy=timers.target
