@@ -22,6 +22,10 @@ FAKE
 cat >"$work/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "$@" >>"$FAKE_LOG"
+while [[ $# -gt 0 ]]; do
+    [[ $1 == --config ]] && cat "$2" >"$FAKE_LOG.config"
+    shift
+done
 FAKE
 chmod +x "$work/bin/docker" "$work/bin/curl"
 
@@ -51,6 +55,8 @@ check "the running revision is not dispatched again" bash -c "! grep -q . '$FAKE
 run "$new" "$old"
 check "a new develop revision is dispatched" grep -q -- '/dispatches$' "$FAKE_LOG"
 check "the dispatch targets main" grep -qx '{"ref":"main"}' "$FAKE_LOG"
+check "the token is passed in a config file" grep -qx 'header = "Authorization: Bearer test-token"' "$FAKE_LOG.config"
+check "the token stays out of the arguments and the log" bash -c "! grep -q test-token '$FAKE_LOG' '$work/out'"
 check "the dispatched revision is recorded" grep -qx "$new" "$STATE"
 
 run "$new" "$old"

@@ -10,5 +10,7 @@ User=deploy
 Group=deploy
 EnvironmentFile=-/etc/bishy-dev-watch.env
 StateDirectory=bishy-dev-watch
+StateDirectoryMode=0700
+Environment=DOCKER_CONFIG=/var/lib/bishy-dev-watch/docker
 ExecStart=/usr/local/bin/bishy-dev-watch
 TimeoutStartSec=120

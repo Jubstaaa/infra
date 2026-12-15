@@ -29,7 +29,7 @@ if [[ -f $STATE && $(<"$STATE") == "$want" ]]; then
 fi
 
 "$CURL" -fsS -o /dev/null -X POST \
-    -H "Authorization: Bearer $GH_DISPATCH_TOKEN" \
+    --config <(printf 'header = "Authorization: Bearer %s"\n' "$GH_DISPATCH_TOKEN") \
     -H "Accept: application/vnd.github+json" \
     -H "X-GitHub-Api-Version: 2022-11-28" \
     --data '{"ref":"main"}' \

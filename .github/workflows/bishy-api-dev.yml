@@ -1,8 +1,6 @@
 name: bishy-api-dev
 
 on:
-    schedule:
-        - cron: '7-59/10 * * * *'
     workflow_dispatch:
 
 permissions:
@@ -15,7 +13,7 @@ concurrency:
 jobs:
     deploy:
         name: deploy
-        if: github.event_name == 'schedule' || github.actor == github.repository_owner
+        if: github.actor == github.repository_owner
         runs-on: ubuntu-24.04
         environment: Production
         timeout-minutes: 30
@@ -61,6 +59,13 @@ jobs:
                   key: ${{ secrets.STACKS_DEPLOY_SSH_KEY }}
                   known-hosts: ${{ secrets.STACKS_DEPLOY_KNOWN_HOSTS }}
                   alias: droplet
+
+            - name: Refresh the registry login of bishy-dev-watch
+              if: steps.images.outputs.deploy == 'true'
+              env:
+                  GHCR_TOKEN: ${{ secrets.BISHY_GHCR_TOKEN }}
+              run: |
+                  ssh droplet 'DOCKER_CONFIG=/var/lib/bishy-dev-watch/docker docker login ghcr.io -u jubstaaa --password-stdin >/dev/null' <<<"$GHCR_TOKEN"
 
             - name: Deploy the provider mock
               if: steps.images.outputs.deploy == 'true'
