@@ -2,5 +2,16 @@
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": [
         "github>Jubstaaa/configs"
+    ],
+    "customManagers": [
+        {
+            "customType": "regex",
+            "description": "The Kamal image of the proxy reboot, pinned by tag and digest like the kamal action of deploy-actions.",
+            "managerFilePatterns": ["/^\\.github/workflows/reboot-proxy\\.yml$/"],
+            "matchStrings": [
+                "_IMAGE: (?<depName>[a-z0-9.-]+(?:/[a-z0-9._-]+)+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+            ],
+            "datasourceTemplate": "docker"
+        }
     ]
 }
