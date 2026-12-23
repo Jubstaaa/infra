@@ -1,0 +1,55 @@
+name: reboot kamal-proxy
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: reboot-proxy
+    cancel-in-progress: false
+
+jobs:
+    reboot:
+        name: reboot
+        if: github.actor == github.repository_owner
+        runs-on: ubuntu-24.04
+        environment: Production
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            packages: read
+        steps:
+            - name: Check out main
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Pin the droplet host key
+              uses: Jubstaaa/deploy-actions/ssh@96e3adcc233c1e3e32a3dbefd11603b5eeecb255 # v8.10.1
+              with:
+                  host: ${{ secrets.STACKS_DEPLOY_HOST }}
+                  user: deploy
+                  key: ${{ secrets.STACKS_DEPLOY_SSH_KEY }}
+                  known-hosts: ${{ secrets.STACKS_DEPLOY_KNOWN_HOSTS }}
+                  alias: droplet
+
+            - name: Reboot the proxy under the host deploy lock
+              env:
+                  KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+                  KAMAL_IMAGE: ghcr.io/basecamp/kamal:v2.13.0@sha256:ed9c89a4d8fb89236467141e4aea660206f363e45c68d949b8e043ee48209a90
+              run: |
+                  set -euo pipefail
+                  kamal() {
+                      docker run --rm --user "$(id -u):$(id -g)" \
+                          --volume /etc/passwd:/etc/passwd:ro --volume /etc/group:/etc/group:ro \
+                          --env KAMAL_REGISTRY_PASSWORD --env HOME \
+                          --volume "$HOME/.ssh:$HOME/.ssh:ro" --volume "$PWD:/workdir" \
+                          "$KAMAL_IMAGE" "$@" --config-file kamal/bishy-api-dev.yml
+                  }
+                  coproc lock { ssh droplet "flock --wait 600 /run/lock/kamal-deploy.lock sh -c 'echo locked; exec cat >/dev/null'"; }
+                  read -r line <&"${lock[0]}"
+                  [[ "$line" == locked ]]
+                  kamal proxy reboot --confirmed
+                  kamal proxy details
