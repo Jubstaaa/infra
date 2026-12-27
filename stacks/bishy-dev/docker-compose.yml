@@ -49,7 +49,7 @@ services:
                 max-file: '3'
 
     valkey:
-        image: valkey/valkey:8.1.13-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+        image: valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
         container_name: bishy-dev-valkey
         restart: unless-stopped
         mem_limit: 48m
@@ -75,7 +75,7 @@ services:
                 max-file: '3'
 
     cloudflared:
-        image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+        image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
         container_name: bishy-dev-cloudflared
         restart: unless-stopped
         mem_limit: 64m
