@@ -1,4 +1,3 @@
-# actionlint does not list this GitHub-hosted image yet. Remove once it does.
 self-hosted-runner:
     labels:
         - ubuntu-26.04
