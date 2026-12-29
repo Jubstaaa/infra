@@ -14,7 +14,7 @@ jobs:
     reboot:
         name: reboot
         if: github.actor == github.repository_owner
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         environment: Production
         timeout-minutes: 20
         permissions:

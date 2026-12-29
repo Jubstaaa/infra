@@ -14,7 +14,7 @@ jobs:
     deploy:
         name: deploy
         if: github.actor == github.repository_owner
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         environment: Production
         timeout-minutes: 30
         env:
@@ -97,7 +97,7 @@ jobs:
         name: alert
         if: ${{ always() && github.ref == 'refs/heads/main' }}
         needs: deploy
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         timeout-minutes: 5
         permissions:
             issues: write
