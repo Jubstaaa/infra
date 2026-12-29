@@ -1,6 +1,6 @@
 services:
     postgres:
-        image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
         container_name: bishy-dev-postgres
         restart: unless-stopped
         mem_limit: 192m
@@ -49,7 +49,7 @@ services:
                 max-file: '3'
 
     valkey:
-        image: valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
+        image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
         container_name: bishy-dev-valkey
         restart: unless-stopped
         mem_limit: 48m
