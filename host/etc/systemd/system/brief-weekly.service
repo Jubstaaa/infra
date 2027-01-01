@@ -7,6 +7,6 @@ After=network-online.target
 [Service]
 Type=oneshot
 DynamicUser=yes
-EnvironmentFile=-/etc/bishy-dev-watch.env
+EnvironmentFile=-/etc/brief-weekly.env
 ExecStart=/usr/local/bin/brief-weekly
 TimeoutStartSec=120

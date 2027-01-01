@@ -61,9 +61,6 @@ jobs:
             - name: Test the failure mail
               run: scripts/test/notify-failure.test.sh
 
-            - name: Test the bishy-api-dev deploy trigger
-              run: scripts/test/bishy-dev-watch.test.sh
-
             - name: Test the weekly brief trigger
               run: scripts/test/brief-weekly.test.sh
 
