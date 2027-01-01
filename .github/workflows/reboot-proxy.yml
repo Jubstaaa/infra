@@ -46,7 +46,7 @@ jobs:
                           --volume /etc/passwd:/etc/passwd:ro --volume /etc/group:/etc/group:ro \
                           --env KAMAL_REGISTRY_PASSWORD --env HOME \
                           --volume "$HOME/.ssh:$HOME/.ssh:ro" --volume "$PWD:/workdir" \
-                          "$KAMAL_IMAGE" "$@" --config-file kamal/bishy-api-dev.yml
+                          "$KAMAL_IMAGE" "$@" --config-file kamal/proxy.yml
                   }
                   coproc lock { ssh droplet "flock --wait 600 /run/lock/kamal-deploy.lock sh -c 'echo locked; exec cat >/dev/null'"; }
                   read -r line <&"${lock[0]}"
